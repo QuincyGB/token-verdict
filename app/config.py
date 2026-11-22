@@ -74,6 +74,7 @@ class Settings:
     # prices; env overrides exist for parity with X402_PRICE_USDC).
     pre_trade_price_usdc: str = "$0.03"
     batch_verdict_price_usdc: str = "$0.10"
+    second_opinion_price_usdc: str = "$0.03"
     # Base chain-read upstreams for the pre-trade legs (both free, no key).
     base_rpc_url: str = BASE_RPC_URL
     blockscout_base_url: str = BLOCKSCOUT_BASE_URL
@@ -145,6 +146,9 @@ def load_settings() -> Settings:
         pre_trade_price_usdc=os.environ.get("X402_PRICE_PRE_TRADE_USDC", "$0.03").strip(),
         batch_verdict_price_usdc=os.environ.get(
             "X402_PRICE_BATCH_VERDICT_USDC", "$0.10"
+        ).strip(),
+        second_opinion_price_usdc=os.environ.get(
+            "X402_PRICE_SECOND_OPINION_USDC", "$0.03"
         ).strip(),
         base_rpc_url=os.environ.get("BASE_RPC_URL", BASE_RPC_URL).strip(),
         blockscout_base_url=os.environ.get(

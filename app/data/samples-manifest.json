@@ -22,6 +22,14 @@
       "pulled_from": "app/discovery.py output example for this route (schema-validated)"
     },
     {
+      "route": "/v1/second-opinion",
+      "slug": "second-opinion",
+      "source": "schema-example",
+      "target": "0x2821d96B5FC81aEC3763340b375a846a89A3Ec1b",
+      "recorded_at": null,
+      "pulled_from": "app/discovery.py output example for this route (schema-validated)"
+    },
+    {
       "route": "/v1/verdict",
       "slug": "verdict",
       "source": "schema-example",

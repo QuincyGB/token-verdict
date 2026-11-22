@@ -6,10 +6,12 @@ live 402 responses, so they must stay consistent with main.py pricing.
 
 from __future__ import annotations
 
+import copy
 import json
 
 from .config import Settings
 from .nudge import nudge_extension
+from .response_upgrades import canonical_input_hash
 
 
 # x402 v2 "exact"-scheme asset for USDC on Base mainnet (6 decimals) — the
@@ -778,6 +780,141 @@ def bazaar_batch_extension() -> dict:
     )
 
 
+# --- response-upgrade blocks (W2: next_check + evidence on paid routes) --------
+# Every paid delivery carries both blocks (app/response_upgrades.py);
+# the schemas are shared by all four priced routes' output schemas.
+
+_NEXT_CHECK_SCHEMA = {
+    "type": "object",
+    "required": ["name", "path", "price_usd"],
+    "properties": {
+        "name": {"type": "string"},
+        "service": {"type": "string"},
+        "path": {"type": "string"},
+        "url": {"type": "string"},
+        "price_usd": {"type": "number"},
+    },
+}
+
+_EVIDENCE_SCHEMA = {
+    "type": "object",
+    "required": ["settlement_tx", "input_hash", "timestamp"],
+    "properties": {
+        "settlement_tx": {
+            "type": ["string", "null"],
+            "description": "On-chain settlement transaction, filled from the settlement receipt when available; null for Fleet-Pass-funded deliveries",
+        },
+        "input_hash": {
+            "type": "string",
+            "description": "sha256 hex of the canonical request input (JSON, sorted keys)",
+        },
+        "timestamp": {"type": "string", "description": "UTC delivery time (ISO 8601)"},
+    },
+}
+
+for _paid_schema in (VERDICT_OUTPUT_SCHEMA, PRE_TRADE_OUTPUT_SCHEMA, BATCH_OUTPUT_SCHEMA):
+    _paid_schema["properties"]["next_check"] = _NEXT_CHECK_SCHEMA
+    _paid_schema["properties"]["evidence"] = _EVIDENCE_SCHEMA
+
+
+# --- /v1/second-opinion schemas --------------------------------------------------
+# Input is exactly the /v1/verdict input (one token). Output is the
+# standard verdict plus the consensus block: independent in-house
+# signals (this service's own separate code paths — never third-party
+# checkers), each with its own call, and an agreement summary.
+
+SECOND_OPINION_INPUT_SCHEMA = VERDICT_INPUT_SCHEMA
+SECOND_OPINION_INPUT_EXAMPLE = VERDICT_INPUT_EXAMPLE
+
+_CONSENSUS_SIGNAL_SCHEMA = {
+    "type": "object",
+    "required": ["name", "status", "score", "call", "detail"],
+    "properties": {
+        "name": {"type": "string"},
+        "status": {"type": "string", "enum": ["ok", "unknown"]},
+        "score": {"type": ["integer", "null"], "minimum": 0, "maximum": 100},
+        "call": {"type": ["string", "null"], "enum": ["BUY", "CAUTION", "AVOID", None]},
+        "detail": {"type": "string"},
+    },
+}
+
+SECOND_OPINION_OUTPUT_SCHEMA = copy.deepcopy(VERDICT_OUTPUT_SCHEMA)
+SECOND_OPINION_OUTPUT_SCHEMA["required"] = [
+    *VERDICT_OUTPUT_SCHEMA["required"],
+    "consensus",
+]
+SECOND_OPINION_OUTPUT_SCHEMA["properties"]["consensus"] = {
+    "type": "object",
+    "required": ["source", "signals", "agree_count", "evaluated_count", "summary"],
+    "properties": {
+        "source": {
+            "type": "string",
+            "const": "independent in-house signals",
+            "description": "The consensus signals are this service's own independent in-house signals — no third-party checker is consulted",
+        },
+        "signals": {"type": "array", "items": _CONSENSUS_SIGNAL_SCHEMA},
+        "agree_count": {"type": "integer", "minimum": 0},
+        "evaluated_count": {"type": "integer", "minimum": 0},
+        "summary": {"type": "string"},
+    },
+}
+SECOND_OPINION_OUTPUT_SCHEMA["properties"]["next_check"] = _NEXT_CHECK_SCHEMA
+SECOND_OPINION_OUTPUT_SCHEMA["properties"]["evidence"] = _EVIDENCE_SCHEMA
+
+# Example in the exact response shape: the /v1/verdict example fixture
+# plus the consensus the second-opinion code paths compute on that
+# same fixture pair (the contract leg is unevaluated in the fixture —
+# live calls read Base chain state). Tests pin the pair-derived
+# signals byte-equal to a fresh computation on the fixture pair.
+SECOND_OPINION_OUTPUT_EXAMPLE = {
+    **VERDICT_OUTPUT_EXAMPLE,
+    "consensus": {
+        "source": "independent in-house signals",
+        "signals": [
+            {
+                "name": "Liquidity exit-depth",
+                "status": "ok",
+                "score": 20,
+                "call": "BUY",
+                "detail": "$259,106 in liquidity on the deepest pair.",
+            },
+            {
+                "name": "Trader flow",
+                "status": "ok",
+                "score": 63,
+                "call": "CAUTION",
+                "detail": "67% of 3 24h transactions are sells; breadth component scores 70.",
+            },
+            {
+                "name": "Contract risk",
+                "status": "unknown",
+                "score": None,
+                "call": None,
+                "detail": "Not evaluated in this fixture example — live calls read the token contract's Base chain state and the OFAC snapshot.",
+            },
+        ],
+        "agree_count": 1,
+        "evaluated_count": 2,
+        "summary": "1 of 2 independent in-house signals agree with the verdict",
+    },
+    "next_check": {"name": "batch-verdict", "path": "/v1/batch-verdict", "price_usd": 0.10},
+    "evidence": {
+        "settlement_tx": None,
+        "input_hash": canonical_input_hash(SECOND_OPINION_INPUT_EXAMPLE),
+        "timestamp": "2026-11-22T00:00:00Z",
+    },
+}
+
+
+def bazaar_second_opinion_extension() -> dict:
+    return _extension(
+        SECOND_OPINION_INPUT_EXAMPLE,
+        SECOND_OPINION_INPUT_SCHEMA,
+        SECOND_OPINION_OUTPUT_EXAMPLE,
+        SECOND_OPINION_OUTPUT_SCHEMA,
+    )
+
+
 def _accepts_for(settings: Settings, price_usdc: str) -> list[dict]:
     """Accepts for one route at `price_usdc`: Base always, plus Solana
     when the rail is enabled — mirrors the live 402 challenge per route."""
@@ -902,6 +1039,31 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                 "outputSchema": {
                     **BATCH_OUTPUT_SCHEMA,
                     "example": BATCH_COMPACT_OUTPUT_EXAMPLE,
+                },
+            },
+            {
+                "resource": f"{base_url}/v1/second-opinion",
+                "method": "POST",
+                "price": settings.second_opinion_price_usdc,
+                "scheme": "exact",
+                "mimeType": "application/json",
+                "description": (
+                    "Second opinion on one token: the standard verdict plus a consensus block of independent in-house signals (liquidity exit-depth, trader flow, and a Base contract-risk read), each with its own BUY / CAUTION / AVOID call and an agreement summary. Use this when a token screen is borderline and you want a cross-check before trading."
+                    + (
+                        " Payable in USDC on Base or Solana."
+                        if settings.solana_enabled
+                        else ""
+                    )
+                ),
+                "tags": ["tokens", "defi", "risk", "second-opinion", "consensus", "screening", "agents"],
+                "accepts": _accepts_for(settings, settings.second_opinion_price_usdc),
+                "inputSchema": {
+                    **SECOND_OPINION_INPUT_SCHEMA,
+                    "example": SECOND_OPINION_INPUT_EXAMPLE,
+                },
+                "outputSchema": {
+                    **SECOND_OPINION_OUTPUT_SCHEMA,
+                    "example": SECOND_OPINION_OUTPUT_EXAMPLE,
                 },
             },
             {
@@ -1119,6 +1281,20 @@ verdicts sorted riskiest first plus summary counts. A token that cannot be
 fetched returns verdict UNKNOWN with a reason; if more than half the batch
 cannot be fetched the call fails with 502 and no payment settles.
 
+`POST {base_url}/v1/second-opinion` — {settings.second_opinion_price_usdc} USDC{", payable on Base or Solana" if settings.solana_enabled else ", Base only"}.
+Body: `address` (required), `chain` (optional, default `base`) — the same
+shape as `/v1/verdict`. Returns the standard verdict plus a `consensus`
+block: independent in-house signals (liquidity exit-depth, trader flow,
+and — on Base — a contract-risk chain read), each with its own
+BUY / CAUTION / AVOID call, plus an agreement summary. The consensus
+sources are this service's own signals, labelled as such in the
+response; no third-party checker is consulted.
+
+Every paid response also carries `next_check` (one suggested follow-up
+route: name, path, price) and `evidence` (settlement_tx when available,
+the sha256 input_hash of the canonical request input, and the UTC
+timestamp).
+
 Both routes take `mode`. In compact mode the response is smaller and runs
 the identical computation: pre-trade returns the decision, `worst_leg`, and
 one summary per leg (`leg` / `status` / `verdict` / `score` / `headline` —
@@ -1168,6 +1344,7 @@ Paid API: token risk verdicts. Price: {settings.price_usdc} USDC per call, x402 
 - POST {base_url}/v1/verdict — paid {settings.price_usdc}. Body: {{"address": str, "chain"?: str}}
 - POST {base_url}/v1/pre-trade — paid {settings.pre_trade_price_usdc}{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"token_address": str, "chain"?: str, "wallet_address"?: str, "spender"?: str, "mode"?: "full"|"compact"}} — combined PROCEED / CAUTION / ABORT from token + wallet + allowance legs; compact returns the decision + worst leg + per-leg summaries
 - POST {base_url}/v1/batch-verdict — paid {settings.batch_verdict_price_usdc} flat{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"token_addresses": [str, ...], "mode"?: "full"|"compact"}} — 1-25 tokens, per-token verdicts riskiest first + summary counts; compact returns per-token verdict/score + counts only
+- POST {base_url}/v1/second-opinion — paid {settings.second_opinion_price_usdc}{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"address": str, "chain"?: str}} — the standard verdict plus a consensus block of independent in-house signals (liquidity exit-depth, trader flow, Base contract-risk read), each with its own call, plus an agreement summary. Paid responses carry next_check (suggested follow-up route) and evidence (settlement_tx / input_hash / timestamp)
 - GET {base_url}/quote — free price quote
 - GET {base_url}/health — free liveness check
 - GET {base_url}/.well-known/x402 — manifest

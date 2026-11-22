@@ -46,10 +46,13 @@ from .discovery import (
     bazaar_batch_extension,
     bazaar_extension,
     bazaar_pre_trade_extension,
+    bazaar_second_opinion_extension,
     llms_txt,
     skill_md,
     x402_manifest,
 )
+from .response_upgrades import attach_upgrades
+from .second_opinion import run_second_opinion
 from . import samples as samples_svc
 from .openapi_examples import add_payment_info, add_worked_examples
 from . import loop_offer as loop_offer_svc
@@ -188,6 +191,21 @@ PRE_TRADE_DESCRIPTION = (
     )
 )
 
+SECOND_OPINION_DESCRIPTION = (
+    "Second opinion on one token: the standard SOLID / CAUTION / "
+    "DANGER verdict plus a consensus block of independent in-house "
+    "signals — liquidity exit-depth, trader flow, and a Base "
+    "contract-risk read — each with its own BUY / CAUTION / AVOID "
+    "call and an agreement summary. The consensus is this service's "
+    "own signals, not third-party checkers. Use this when a screen "
+    "is borderline and you want a cross-check before trading."
+    + (
+        " Payable in USDC on Base or Solana — same price on either rail."
+        if settings.solana_enabled
+        else ""
+    )
+)
+
 BATCH_DESCRIPTION = (
     "Screen up to 25 Base tokens in one flat-fee call: per-token SOLID / "
     "CAUTION / DANGER verdicts with scores and signals, sorted riskiest "
@@ -229,6 +247,14 @@ routes = {
         tags=["tokens", "batch", "defi", "risk", "screening", "agents"],
         extensions={"bazaar": bazaar_batch_extension()},
     ),
+    "POST /v1/second-opinion": RouteConfig(
+        accepts=_accepts_for(settings.second_opinion_price_usdc),
+        description=SECOND_OPINION_DESCRIPTION,
+        mime_type="application/json",
+        service_name=settings.service_name,
+        tags=["tokens", "defi", "risk", "second-opinion", "consensus", "agents"],
+        extensions={"bazaar": bazaar_second_opinion_extension()},
+    ),
 }
 
 # --- app ---------------------------------------------------------------------
@@ -265,6 +291,7 @@ def _openapi_with_ownership_proofs():
                 ("/v1/verdict", settings.price_usdc),
                 ("/v1/pre-trade", settings.pre_trade_price_usdc),
                 ("/v1/batch-verdict", settings.batch_verdict_price_usdc),
+                ("/v1/second-opinion", settings.second_opinion_price_usdc),
             )
         },
         guidance=(
@@ -335,7 +362,7 @@ async def _unhandled_error(request: Request, exc: Exception):
     )
 
 
-_PASS_PATHS = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict"}
+_PASS_PATHS = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion"}
 
 
 def _price_units(price: str) -> int:
@@ -351,6 +378,7 @@ PRICE_UNITS = {
     "/v1/verdict": _price_units(settings.price_usdc),
     "/v1/pre-trade": _price_units(settings.pre_trade_price_usdc),
     "/v1/batch-verdict": _price_units(settings.batch_verdict_price_usdc),
+    "/v1/second-opinion": _price_units(settings.second_opinion_price_usdc),
 }
 
 
@@ -503,6 +531,17 @@ async def _attach_loop_offer(request: Request, response):
         # Not a delivery dict, or a 2xx error report: no block.
         return _rebuild_response(body, response, content_type)
     loop_offer_svc.attach_loop_offer(data)
+    # Evidence upgrade (W2): the settlement tx is knowable only HERE,
+    # after the x402 middleware settled — the handler attached the
+    # evidence block with settlement_tx null. Fill it from the
+    # settlement receipt header when one is present (per-call
+    # deliveries); Fleet-Pass deliveries carry no receipt and keep
+    # null, the pass debit being their settlement record.
+    evidence = data.get("evidence")
+    if isinstance(evidence, dict) and evidence.get("settlement_tx") is None:
+        receipt = delivery_ledger_svc.extract_receipt(response)
+        if receipt and receipt.get("transaction"):
+            evidence["settlement_tx"] = receipt["transaction"]
     return _rebuild_response(
         json.dumps(data).encode(), response, "application/json"
     )
@@ -696,6 +735,9 @@ payment, and the response.</p>
       wallet + allowance legs (paid, x402, Base)</td></tr>
   <tr><td><code>POST /v1/batch-verdict</code></td><td>$0.10</td>
       <td>Screen 1–25 Base tokens in one call, riskiest first (paid, x402)</td></tr>
+  <tr><td><code>POST /v1/second-opinion</code></td><td>$0.03</td>
+      <td>Standard verdict plus a consensus block of independent
+      in-house signals (paid, x402)</td></tr>
   <tr><td><code>GET /example</code></td><td>free</td>
       <td>One verdict end to end — worked example for humans</td></tr>
   <tr><td><code>GET /quote</code></td><td>free</td>
@@ -981,6 +1023,7 @@ async def quote():
             {"endpoint": "/v1/verdict", "price": settings.price_usdc},
             {"endpoint": "/v1/pre-trade", "price": settings.pre_trade_price_usdc},
             {"endpoint": "/v1/batch-verdict", "price": settings.batch_verdict_price_usdc},
+            {"endpoint": "/v1/second-opinion", "price": settings.second_opinion_price_usdc},
         ],
     }
     if settings.solana_enabled:
@@ -1148,7 +1191,41 @@ async def _run_verdict(req: VerdictRequest):
 @app.post("/v1/verdict")
 async def verdict(req: VerdictRequest):
     """Paid endpoint — unreachable until the x402 middleware verifies payment."""
-    return await _run_verdict(req)
+    result = await _run_verdict(req)
+    # Paid-delivery upgrades (next_check + evidence) attach here, in
+    # the paid handler only — the fleet-internal and RapidAPI paths
+    # share _run_verdict and never carry them.
+    return attach_upgrades(result, "/v1/verdict", req.model_dump())
+
+
+class SecondOpinionRequest(VerdictRequest):
+    """Same input shape as /v1/verdict: one token address + chain."""
+
+
+@app.post("/v1/second-opinion")
+async def second_opinion(req: SecondOpinionRequest):
+    """Paid endpoint — the standard verdict plus a consensus block of
+    independent in-house signals (app/second_opinion.py)."""
+    address = req.address.strip()
+    if not is_address(address):
+        return JSONResponse({"error": "address must be a 0x contract address"}, status_code=422)
+    if req.chain.lower() not in ("base", "ethereum", "solana"):
+        return JSONResponse(
+            {"error": "chain must be one of: base, ethereum, solana"}, status_code=422
+        )
+    try:
+        result = await run_second_opinion(address, req.chain)
+    except TokenNotFound as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    except Exception as e:  # noqa: BLE001 — never leak tracebacks to callers
+        log.exception("second-opinion failed for %s", address)
+        return JSONResponse(
+            {"error": _scrub_upstreams(f"analysis failed: {e}")}, status_code=502
+        )
+    from . import ledger as _ledger
+
+    _ledger.record_verdict(result)
+    return attach_upgrades(result, "/v1/second-opinion", req.model_dump())
 
 
 @app.post("/v1/pre-trade")
@@ -1180,7 +1257,8 @@ async def pre_trade(req: PreTradeRequest):
             status_code=422,
         )
     try:
-        return await run_pre_trade(token, req.chain, wallet, spender, mode=req.mode)
+        result = await run_pre_trade(token, req.chain, wallet, spender, mode=req.mode)
+        return attach_upgrades(result, "/v1/pre-trade", req.model_dump())
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=422)
     except TokenNotFound as e:
@@ -1203,7 +1281,8 @@ async def batch_verdict(req: BatchVerdictRequest):
     failures come back UNKNOWN with a reason; if more than half the
     batch cannot be fetched the call is a 502 and does not settle."""
     try:
-        return await run_batch([a.strip() for a in req.token_addresses], mode=req.mode)
+        result = await run_batch([a.strip() for a in req.token_addresses], mode=req.mode)
+        return attach_upgrades(result, "/v1/batch-verdict", req.model_dump())
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=422)
     except BatchUnavailable as e:

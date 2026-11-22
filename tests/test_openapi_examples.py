@@ -18,14 +18,16 @@ from app.openapi_examples import WORKED_EXAMPLES
 from app.discovery import (
     BATCH_OUTPUT_SCHEMA,
     PRE_TRADE_OUTPUT_SCHEMA,
+    SECOND_OPINION_OUTPUT_SCHEMA,
     VERDICT_OUTPUT_SCHEMA,
 )
 
-PRICED_ROUTES = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict"}
+PRICED_ROUTES = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion"}
 OUTPUT_SCHEMAS = {
     "/v1/verdict": VERDICT_OUTPUT_SCHEMA,
     "/v1/pre-trade": PRE_TRADE_OUTPUT_SCHEMA,
     "/v1/batch-verdict": BATCH_OUTPUT_SCHEMA,
+    "/v1/second-opinion": SECOND_OPINION_OUTPUT_SCHEMA,
 }
 
 _DOC = None
