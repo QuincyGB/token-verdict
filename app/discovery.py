@@ -812,9 +812,23 @@ _EVIDENCE_SCHEMA = {
     },
 }
 
-for _paid_schema in (VERDICT_OUTPUT_SCHEMA, PRE_TRADE_OUTPUT_SCHEMA, BATCH_OUTPUT_SCHEMA):
+for _paid_schema in (VERDICT_OUTPUT_SCHEMA, BATCH_OUTPUT_SCHEMA):
     _paid_schema["properties"]["next_check"] = _NEXT_CHECK_SCHEMA
     _paid_schema["properties"]["evidence"] = _EVIDENCE_SCHEMA
+
+# PRE_TRADE_OUTPUT_SCHEMA deliberately does NOT carry the two blocks
+# above (2026-11-22 fix). Pre-trade's output schema is the fleet's
+# largest (three full leg schemas), and the Bazaar extension embeds
+# the output schema TWICE in every unpaid 402 challenge, which the
+# x402 SDK carries base64-encoded in the PAYMENT-REQUIRED header.
+# Adding next_check/evidence to it (cbff8cf) pushed that header past
+# ~16 KB, and the Railway edge drops responses whose headers exceed
+# its limit — live /v1/pre-trade answered every unpaid probe with an
+# empty reply (curl 52) while the other three routes, all under the
+# limit, stayed healthy. Paid pre-trade deliveries still carry both
+# blocks (attach_upgrades in the handler; the schema is open, so the
+# omission is not a shape claim), and skill.md documents them.
+# tests/test_pretrade_challenge_size.py pins the header budget.
 
 
 # --- /v1/second-opinion schemas --------------------------------------------------
