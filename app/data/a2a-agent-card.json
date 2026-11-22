@@ -36,6 +36,11 @@
       "amount": "100000",
       "endpoint": "https://token-verdict-production.up.railway.app/v1/batch-verdict",
       "name": "/v1/batch-verdict"
+    },
+    {
+      "amount": "30000",
+      "endpoint": "https://token-verdict-production.up.railway.app/v1/second-opinion",
+      "name": "/v1/second-opinion"
     }
   ],
   "skills": [
@@ -107,7 +112,7 @@
       "url": "https://token-verdict-production.up.railway.app/v1/pre-trade"
     },
     {
-      "description": "Screen 1-25 Base tokens in one flat-fee call: SOLID / CAUTION / DANGER verdicts with scores, riskiest first, plus summary counts; unfetchable tokens return UNKNOWN with a reason. Mode 'compact' returns verdict/score and counts only. Use this when screening tokens before trading. Screening the same feed on a schedule? Pair this with StallRow Recheck (stall-row-production.up.railway.app/v1/recheck) to watch the endpoints you depend on for price/payTo/schema changes between screens. Payable in USDC on Base or Solana.",
+      "description": "Screen 1-25 Base tokens in one flat-fee call: SOLID / CAUTION / DANGER verdicts with scores, riskiest first, plus summary counts; unfetchable tokens return UNKNOWN with a reason. Mode 'compact' returns verdict/score and counts only. Use this when screening tokens before trading. Payable in USDC on Base or Solana.",
       "id": "v1-batch-verdict",
       "inputModes": [
         "application/json"
@@ -138,6 +143,38 @@
         "pre-trade"
       ],
       "url": "https://token-verdict-production.up.railway.app/v1/batch-verdict"
+    },
+    {
+      "description": "Second opinion on one token: the standard verdict plus a consensus block of independent in-house signals (liquidity exit-depth, trader flow, and a Base contract-risk read), each with its own BUY / CAUTION / AVOID call and an agreement summary. Use this when a token screen is borderline and you want a cross-check before trading. Payable in USDC on Base or Solana.",
+      "id": "v1-second-opinion",
+      "inputModes": [
+        "application/json"
+      ],
+      "method": "POST",
+      "name": "Second Opinion",
+      "outputModes": [
+        "application/json"
+      ],
+      "price": {
+        "amount_units": "30000",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "display": "$0.03",
+        "network": "eip155:8453",
+        "payTo": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+        "protocol": "x402",
+        "scheme": "exact",
+        "usd": "0.03"
+      },
+      "tags": [
+        "tokens",
+        "defi",
+        "risk",
+        "second-opinion",
+        "consensus",
+        "screening",
+        "agents"
+      ],
+      "url": "https://token-verdict-production.up.railway.app/v1/second-opinion"
     }
   ],
   "url": "https://token-verdict-production.up.railway.app",
