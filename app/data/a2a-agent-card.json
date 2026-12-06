@@ -1,5 +1,12 @@
 {
   "capabilities": {
+    "extensions": [
+      {
+        "description": "Supports payments using the x402 protocol for on-chain settlement.",
+        "required": true,
+        "uri": "https://github.com/google-a2a/a2a-x402/v0.1"
+      }
+    ],
     "pushNotifications": false,
     "stateTransitionHistory": false,
     "streaming": false
@@ -60,7 +67,7 @@
         "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         "display": "$0.02",
         "network": "eip155:8453",
-        "payTo": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+        "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
         "protocol": "x402",
         "scheme": "exact",
         "usd": "0.02"
@@ -93,7 +100,7 @@
         "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         "display": "$0.03",
         "network": "eip155:8453",
-        "payTo": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+        "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
         "protocol": "x402",
         "scheme": "exact",
         "usd": "0.03"
@@ -127,7 +134,7 @@
         "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         "display": "$0.10",
         "network": "eip155:8453",
-        "payTo": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+        "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
         "protocol": "x402",
         "scheme": "exact",
         "usd": "0.1"
@@ -160,7 +167,7 @@
         "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         "display": "$0.03",
         "network": "eip155:8453",
-        "payTo": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+        "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
         "protocol": "x402",
         "scheme": "exact",
         "usd": "0.03"
@@ -183,7 +190,7 @@
     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
     "discovery": "https://token-verdict-production.up.railway.app/.well-known/x402",
     "network": "eip155:8453",
-    "payTo": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+    "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
     "scheme": "exact",
     "version": 2
   }

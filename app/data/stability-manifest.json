@@ -3,9 +3,9 @@
   "change_policy": {
     "statement": "Prices and output schemas recorded here change only under a new signed manifest version, published before or with the change taking effect; changes are also announced in the fleet's public change record as they land. A served route whose price or schema fingerprint disagrees with the latest signed manifest is a defect — report it to patrol@verdictrow.com."
   },
-  "issued_at": "2026-10-30T20:57:53Z",
+  "issued_at": "2026-12-06T04:48:14Z",
   "manifest": "verdict-row-stability/v1",
-  "pay_to": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+  "pay_to": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
   "routes": [
     {
       "accepts": [
@@ -14,7 +14,7 @@
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "maxTimeoutSeconds": 300,
           "network": "eip155:8453",
-          "payTo": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+          "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
           "scheme": "exact"
         },
         {
@@ -28,20 +28,20 @@
       ],
       "method": "POST",
       "resource": "https://token-verdict-production.up.railway.app/v1/verdict",
-      "schema_fingerprint": "sha256:004c0605d29371aded9a70cd87dd90b91c799433047c9b0c0da43e4801461862"
+      "schema_fingerprint": "sha256:a135647ab4c503e0f2339ff96fb11fa44988ae7f734eebccb3d0026690d4cab6"
     },
     {
       "accepts": [
         {
-          "amount": "50000",
+          "amount": "30000",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "maxTimeoutSeconds": 300,
           "network": "eip155:8453",
-          "payTo": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+          "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
           "scheme": "exact"
         },
         {
-          "amount": "50000",
+          "amount": "30000",
           "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
           "maxTimeoutSeconds": 300,
           "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
@@ -51,20 +51,20 @@
       ],
       "method": "POST",
       "resource": "https://token-verdict-production.up.railway.app/v1/pre-trade",
-      "schema_fingerprint": "sha256:0834196b308e551709d633b203cce55ed031e5c55b80e5dc49a0a826bb10c346"
+      "schema_fingerprint": "sha256:ca13456004a30ad5b1012f3c8683d4d07c5b9262b345fcbb4c15296b44fdb376"
     },
     {
       "accepts": [
         {
-          "amount": "200000",
+          "amount": "100000",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "maxTimeoutSeconds": 300,
           "network": "eip155:8453",
-          "payTo": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+          "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
           "scheme": "exact"
         },
         {
-          "amount": "200000",
+          "amount": "100000",
           "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
           "maxTimeoutSeconds": 300,
           "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
@@ -74,7 +74,30 @@
       ],
       "method": "POST",
       "resource": "https://token-verdict-production.up.railway.app/v1/batch-verdict",
-      "schema_fingerprint": "sha256:1d57b1c1ff04c3b4ee1d02fd60804e6cd7eab9bb2cec0dbfe322b62c09109da9"
+      "schema_fingerprint": "sha256:58e36d4a5046068fa4c5f5106f0d8d1572fedacc9c44f5b13593ee40946d9d8c"
+    },
+    {
+      "accepts": [
+        {
+          "amount": "30000",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "maxTimeoutSeconds": 300,
+          "network": "eip155:8453",
+          "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+          "scheme": "exact"
+        },
+        {
+          "amount": "30000",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "maxTimeoutSeconds": 300,
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "payTo": "FeyyAfoCbn1psQ6x8gxN8YQbXZVpTSibZwP6mkXckXUJ",
+          "scheme": "exact"
+        }
+      ],
+      "method": "POST",
+      "resource": "https://token-verdict-production.up.railway.app/v1/second-opinion",
+      "schema_fingerprint": "sha256:29b4cb9e606236453499262f7122774c8d261d91c6688520019c338e270e42b7"
     },
     {
       "accepts": null,
@@ -83,8 +106,8 @@
       "schema_fingerprint": "sha256:06334c74179fe04003e14ffd129c8518b8c3380bfea5e3d1308f4f4888c8f6e2"
     }
   ],
-  "signature": "0x43e17382ef1bbca26963e6325ec3495de75dc2ba4f3dafb60ee60271cd87d1d161b75f7e9caae276bbf3e5eb7a3ac2e0a20dc40b2582a2fc6ed6c596521059b91b",
+  "signature": "0x7663d59f613f21048dce387c31f9bd0754b267092cc8bee9e2a8fca2cf65bc0f14d95b39b8a2c3034e0bb381d5103148dba427387077d011ae9ccd9505c3df741b",
   "signer": "0xa4f183a6799F0310FcCC545B07F2DcC960223de2",
   "stall": "token-verdict",
-  "version": "2026-10-30.1"
+  "version": "2026-12-06.1"
 }
