@@ -64,6 +64,15 @@ def stubbed_server(monkeypatch):
     server.initialize()
     monkeypatch.setattr(main_module, "resource_server", server)
 
+    # A2A deliveries now record in the fleet delivery ledger
+    # (final pass): stub the hub client at record_delivery, the
+    # same stub point the HTTP recording tests use.
+    async def fake_record_delivery(payload):
+        return {"recorded": True}
+
+    monkeypatch.setattr(
+        main_module.delivery_ledger_svc, "record_delivery", fake_record_delivery)
+
     async def fake_analyze(address, chain):
         return dict(CANNED)
 

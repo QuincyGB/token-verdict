@@ -1783,7 +1783,24 @@ async def _a2a_payment_required(entry, parsed, v1, request, req_id, note=None):
     return _a2a_reply(req_id, task)
 
 
-async def _a2a_pass_dispatch(entry, parsed, req_obj, v1, req_id):
+
+async def _a2a_record_delivery(entry, *, payer, tx, network, funding, ref, request):
+    """Record one A2A delivery in the fleet delivery ledger (the
+    HTTP middleware never sees this internal dispatch). Same hub
+    store, same payload shape as an HTTP delivery of this route,
+    plus channel="a2a". Fail-closed like the middleware: a record
+    failure raises and the delivery fails loudly."""
+    await delivery_ledger_svc.record_a2a_delivery(
+        service=settings.service_name,
+        route=entry["route"],
+        amount_units=PRICE_UNITS[entry["route"]],
+        payer=payer, tx=tx, network=network, funding=funding, ref=ref,
+        request=request,
+        facilitator=delivery_ledger_svc.facilitator_label(settings),
+    )
+
+
+async def _a2a_pass_dispatch(entry, parsed, req_obj, v1, req_id, request=None):
     """Fleet Pass funding: debit via the StallRow ledger (the same
     endpoint app/fleet_pass.py uses for HTTP calls), refund on any
     delivery failure — never a charge for our failure."""
@@ -1818,6 +1835,16 @@ async def _a2a_pass_dispatch(entry, parsed, req_obj, v1, req_id):
         await _fleet_pass.refund(debit_id)
         return _a2a_reply(req_id, a2a_svc.failed_task(
             f"check failed ({status}): {result.get('error', 'error')}", v1))
+    try:
+        await _a2a_record_delivery(
+            entry, payer=f"fleet-pass:{pass_id}", tx=None, network=None,
+            funding="fleet_pass", ref=debit_id, request=request)
+    except Exception:
+        # Fail-closed recording, mirroring the HTTP pass path: a
+        # delivery whose ledger record cannot be written must not
+        # keep the debit either — refund, then fail loudly.
+        await _fleet_pass.refund(debit_id)
+        raise
     return _a2a_reply(req_id, a2a_svc.completed_task(
         skill=parsed["skill"], result=result, v1=v1,
         settlement={"funding": "fleet-pass", "debit_id": debit_id}))
@@ -1866,6 +1893,14 @@ async def _a2a_paid_dispatch(entry, parsed, req_obj, v1, request, req_id):
             f"settlement failed ({sres.error_reason or 'unknown'}) after a successful check; re-send to retry", v1))
     settlement = {"transaction": sres.transaction, "network": match.network,
                   "payer": sres.payer, "amount": str(match.amount)}
+    # Record BEFORE the delivery is released, exactly like the HTTP
+    # middleware records before releasing its response; a record
+    # failure raises and fails the delivery loudly — never a
+    # settled-but-unrecorded A2A sale.
+    await _a2a_record_delivery(
+        entry, payer=sres.payer or "", tx=sres.transaction,
+        network=str(match.network), funding="per_call", ref=None,
+        request=request)
     return _a2a_reply(req_id, a2a_svc.completed_task(
         skill=parsed["skill"], result=result, v1=v1, settlement=settlement))
 
@@ -1898,7 +1933,7 @@ async def _a2a_skill_dispatch(payload: dict, request: Request):
         return _a2a_reply(req_id, a2a_svc.failed_task(
             f"invalid parameters for skill '{skill_key}': '{field}': {first.get('msg', 'invalid value')}", v1))
     if parsed["fleet_pass"]:
-        return await _a2a_pass_dispatch(entry, parsed, req_obj, v1, req_id)
+        return await _a2a_pass_dispatch(entry, parsed, req_obj, v1, req_id, request)
     if parsed["payment"]:
         return await _a2a_paid_dispatch(entry, parsed, req_obj, v1, request, req_id)
     return await _a2a_payment_required(entry, parsed, v1, request, req_id)

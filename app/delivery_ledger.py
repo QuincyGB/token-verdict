@@ -218,3 +218,63 @@ async def record_for_delivery(
     if payload is None:
         return
     await record_delivery(payload)
+
+
+# --- A2A deliveries (Next-20 final pass, 2026-12-06) ----------------------
+# A2A-settled deliveries never pass through the HTTP middleware above
+# (the dispatch is internal, app/main.py's _a2a_*_dispatch), so they
+# record through here instead: the SAME hub store, the SAME payload
+# shape build_payload produces for an HTTP delivery of the same
+# route, plus channel="a2a" — the hub's source-attribution field for
+# how the delivery arrived (additive column, like user_agent /
+# x_verified_by / facilitator before it). Fail-closed exactly like
+# record_for_delivery: a failed record raises DeliveryRecordError
+# and the A2A delivery fails loudly rather than passing as a
+# settled-but-unrecorded sale.
+
+A2A_CHANNEL = "a2a"
+
+
+def build_a2a_payload(
+    *,
+    service: str,
+    route: str,
+    amount_units: int,
+    payer: str,
+    tx: str | None,
+    network: str | None,
+    funding: str,
+    ref: str | None,
+    request=None,
+    facilitator: str | None = None,
+) -> dict:
+    """The delivery-record payload for one A2A delivery — identical
+    in kind to build_payload's HTTP output for the same route, with
+    the settlement facts taken from the A2A settle/pass result
+    instead of a settlement-receipt response header."""
+    if request is not None:
+        source = source_fields(request, facilitator)
+    else:
+        source = {
+            "user_agent": None,
+            "x_verified_by": None,
+            "facilitator": facilitator or None,
+        }
+    return {
+        "service": service,
+        "route": route,
+        "amount_units": int(amount_units),
+        **source,
+        "payer": payer,
+        "tx": tx,
+        "network": network,
+        "funding": funding,
+        "ref": ref,
+        "channel": A2A_CHANNEL,
+    }
+
+
+async def record_a2a_delivery(**kwargs) -> dict:
+    """Record one A2A delivery in the hub ledger, or raise
+    DeliveryRecordError (see record_delivery)."""
+    return await record_delivery(build_a2a_payload(**kwargs))
