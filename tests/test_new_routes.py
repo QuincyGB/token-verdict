@@ -157,6 +157,7 @@ def test_quote_lists_all_paid_endpoints(client):
         "/v1/pre-trade": "$0.03",
         "/v1/batch-verdict": "$0.10",
         "/v1/second-opinion": "$0.03",
+        "/v1/verdict-watch": "$0.03",
     }
     # Pre-existing keys untouched.
     assert body["price"] == "$0.02" and body["payTo"] == PAY_TO

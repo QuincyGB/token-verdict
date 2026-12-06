@@ -5,6 +5,8 @@ Paid:   POST /v1/verdict   (USDC via x402 v2 "exact" scheme on Base;
         POST /v1/pre-trade ($0.03, Base) — combined PROCEED / CAUTION /
         ABORT from token + wallet + allowance legs
         POST /v1/batch-verdict ($0.10 flat, Base) — 1-25 token screen
+        POST /v1/verdict-watch ($0.03, Base) — baseline a token's
+        verdict, later calls return only what changed
 Free:   GET  /health, /quote, /.well-known/x402, /skill.md, /llms.txt,
              /.well-known/agent-card.json,
         /example (one verdict end to end, for humans)
@@ -47,12 +49,14 @@ from .discovery import (
     bazaar_extension,
     bazaar_pre_trade_extension,
     bazaar_second_opinion_extension,
+    bazaar_verdict_watch_extension,
     llms_txt,
     skill_md,
     x402_manifest,
 )
 from .response_upgrades import attach_upgrades
 from .second_opinion import run_second_opinion
+from .verdict_watch import VerdictWatchStore, resolve_watch_path, run_watch
 from . import samples as samples_svc
 from .openapi_examples import add_payment_info, add_worked_examples
 from . import loop_offer as loop_offer_svc
@@ -71,6 +75,11 @@ settings = load_settings()  # raises if payout wallet is a placeholder
 # Fleet-health nudge inbox store (app/nudge.py): signed inbound mail
 # in a small sqlite file; path resolution mirrors app/ledger.py.
 _nudge_store = NudgeStore(resolve_nudge_path())
+
+# Verdict-watch baseline store (app/verdict_watch.py): one snapshot
+# per token+chain in a small sqlite file; path resolution mirrors
+# app/ledger.py (mounted /data volume when present).
+_verdict_watch_store = VerdictWatchStore(resolve_watch_path())
 
 # --- x402 wiring -------------------------------------------------------------
 # The facilitator is chosen by X402_FACILITATOR_URL alone (plus CDP keys for
@@ -206,6 +215,21 @@ SECOND_OPINION_DESCRIPTION = (
     )
 )
 
+VERDICT_WATCH_DESCRIPTION = (
+    "Verdict watch on one token: the first call stores the current "
+    "SOLID / CAUTION / DANGER verdict — score plus the six component "
+    "signals — as the baseline; later calls return only what changed "
+    "(score movement, verdict-band change, per-signal changes, signals "
+    "newly flagged or cleared, market moves) plus the full current "
+    "verdict. Use this when an agent already screened a token and "
+    "wants change detection on re-checks instead of a fresh screen."
+    + (
+        " Payable in USDC on Base or Solana — same price on either rail."
+        if settings.solana_enabled
+        else ""
+    )
+)
+
 BATCH_DESCRIPTION = (
     "Screen up to 25 Base tokens in one flat-fee call: per-token SOLID / "
     "CAUTION / DANGER verdicts with scores and signals, sorted riskiest "
@@ -255,6 +279,14 @@ routes = {
         tags=["tokens", "defi", "risk", "second-opinion", "consensus", "agents"],
         extensions={"bazaar": bazaar_second_opinion_extension()},
     ),
+    "POST /v1/verdict-watch": RouteConfig(
+        accepts=_accepts_for(settings.verdict_watch_price_usdc),
+        description=VERDICT_WATCH_DESCRIPTION,
+        mime_type="application/json",
+        service_name=settings.service_name,
+        tags=["tokens", "defi", "risk", "verdict-watch", "watch", "monitoring", "agents"],
+        extensions={"bazaar": bazaar_verdict_watch_extension()},
+    ),
 }
 
 # --- app ---------------------------------------------------------------------
@@ -292,6 +324,7 @@ def _openapi_with_ownership_proofs():
                 ("/v1/pre-trade", settings.pre_trade_price_usdc),
                 ("/v1/batch-verdict", settings.batch_verdict_price_usdc),
                 ("/v1/second-opinion", settings.second_opinion_price_usdc),
+                ("/v1/verdict-watch", settings.verdict_watch_price_usdc),
             )
         },
         guidance=(
@@ -362,7 +395,7 @@ async def _unhandled_error(request: Request, exc: Exception):
     )
 
 
-_PASS_PATHS = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion"}
+_PASS_PATHS = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion", "/v1/verdict-watch"}
 
 
 def _price_units(price: str) -> int:
@@ -379,6 +412,7 @@ PRICE_UNITS = {
     "/v1/pre-trade": _price_units(settings.pre_trade_price_usdc),
     "/v1/batch-verdict": _price_units(settings.batch_verdict_price_usdc),
     "/v1/second-opinion": _price_units(settings.second_opinion_price_usdc),
+    "/v1/verdict-watch": _price_units(settings.verdict_watch_price_usdc),
 }
 
 
@@ -740,6 +774,9 @@ payment, and the response.</p>
   <tr><td><code>POST /v1/second-opinion</code></td><td>$0.03</td>
       <td>Standard verdict plus a consensus block of independent
       in-house signals (paid, x402)</td></tr>
+  <tr><td><code>POST /v1/verdict-watch</code></td><td>$0.03</td>
+      <td>Baseline a token's verdict; later calls return only what
+      changed (paid, x402)</td></tr>
   <tr><td><code>GET /example</code></td><td>free</td>
       <td>One verdict end to end — worked example for humans</td></tr>
   <tr><td><code>GET /quote</code></td><td>free</td>
@@ -1026,6 +1063,7 @@ async def quote():
             {"endpoint": "/v1/pre-trade", "price": settings.pre_trade_price_usdc},
             {"endpoint": "/v1/batch-verdict", "price": settings.batch_verdict_price_usdc},
             {"endpoint": "/v1/second-opinion", "price": settings.second_opinion_price_usdc},
+            {"endpoint": "/v1/verdict-watch", "price": settings.verdict_watch_price_usdc},
         ],
     }
     if settings.solana_enabled:
@@ -1234,6 +1272,38 @@ async def second_opinion(req: SecondOpinionRequest):
 
     _ledger.record_verdict(result)
     return attach_upgrades(result, "/v1/second-opinion", req.model_dump())
+
+
+class VerdictWatchRequest(VerdictRequest):
+    """Same input shape as /v1/verdict: one token address + chain."""
+
+
+@app.post("/v1/verdict-watch")
+async def verdict_watch(req: VerdictWatchRequest):
+    """Paid endpoint — baseline a token's verdict on the first call;
+    later calls return the delta against the stored baseline
+    (app/verdict_watch.py). The current verdict is recorded in the
+    accuracy ledger like every served verdict."""
+    address = req.address.strip()
+    if not is_address(address):
+        return JSONResponse({"error": "address must be a 0x contract address"}, status_code=422)
+    if req.chain.lower() not in ("base", "ethereum", "solana"):
+        return JSONResponse(
+            {"error": "chain must be one of: base, ethereum, solana"}, status_code=422
+        )
+    try:
+        result = await run_watch(_verdict_watch_store, address, req.chain)
+    except TokenNotFound as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    except Exception as e:  # noqa: BLE001 — never leak tracebacks to callers
+        log.exception("verdict-watch failed for %s", address)
+        return JSONResponse(
+            {"error": _scrub_upstreams(f"analysis failed: {e}")}, status_code=502
+        )
+    from . import ledger as _ledger
+
+    _ledger.record_verdict(result["current"])
+    return attach_upgrades(result, "/v1/verdict-watch", req.model_dump())
 
 
 @app.post("/v1/pre-trade")

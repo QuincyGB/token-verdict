@@ -20,14 +20,16 @@ from app.discovery import (
     PRE_TRADE_OUTPUT_SCHEMA,
     SECOND_OPINION_OUTPUT_SCHEMA,
     VERDICT_OUTPUT_SCHEMA,
+    VERDICT_WATCH_OUTPUT_SCHEMA,
 )
 
-PRICED_ROUTES = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion"}
+PRICED_ROUTES = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion", "/v1/verdict-watch"}
 OUTPUT_SCHEMAS = {
     "/v1/verdict": VERDICT_OUTPUT_SCHEMA,
     "/v1/pre-trade": PRE_TRADE_OUTPUT_SCHEMA,
     "/v1/batch-verdict": BATCH_OUTPUT_SCHEMA,
     "/v1/second-opinion": SECOND_OPINION_OUTPUT_SCHEMA,
+    "/v1/verdict-watch": VERDICT_WATCH_OUTPUT_SCHEMA,
 }
 
 _DOC = None

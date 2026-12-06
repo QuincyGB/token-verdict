@@ -60,6 +60,11 @@ NEXT_CHECKS: dict[str, dict] = {
         "path": "/v1/batch-verdict",
         "price_usd": 0.10,
     },
+    "/v1/verdict-watch": {
+        "name": "pre-trade",
+        "path": "/v1/pre-trade",
+        "price_usd": 0.03,
+    },
 }
 
 

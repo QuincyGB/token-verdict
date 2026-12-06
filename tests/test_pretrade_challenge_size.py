@@ -30,6 +30,7 @@ CASES = (
     ("/v1/pre-trade", {"token_address": TOKEN, "chain": "base"}),
     ("/v1/batch-verdict", {"token_addresses": [TOKEN]}),
     ("/v1/second-opinion", {"address": TOKEN, "chain": "base"}),
+    ("/v1/verdict-watch", {"address": TOKEN, "chain": "base"}),
 )
 
 HEADER_BUDGET = 15_000

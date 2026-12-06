@@ -929,6 +929,164 @@ def bazaar_second_opinion_extension() -> dict:
     )
 
 
+# --- /v1/verdict-watch schemas ---------------------------------------------------
+# Input is exactly the /v1/verdict input (one token). Output is the
+# watch envelope: status (baseline_established | delta), the delta
+# against the previous stored snapshot (null on the baseline call),
+# and the full current verdict under "current". The delta schema
+# types every field app/verdict_watch.compute_delta returns.
+
+VERDICT_WATCH_INPUT_SCHEMA = VERDICT_INPUT_SCHEMA
+VERDICT_WATCH_INPUT_EXAMPLE = VERDICT_INPUT_EXAMPLE
+
+# The current verdict rides in its /v1/verdict shape; the watch
+# envelope's own next_check/evidence attach at the ENVELOPE level, so
+# the current-verdict schema drops those two properties (they are
+# never present inside "current"). This also keeps the Bazaar
+# extension — which embeds this schema twice in the 402 challenge —
+# inside the challenge-header budget pinned by
+# tests/test_pretrade_challenge_size.py (the pre-trade trim
+# precedent, 2026-11-22).
+_VERDICT_WATCH_CURRENT_SCHEMA = copy.deepcopy(VERDICT_OUTPUT_SCHEMA)
+_VERDICT_WATCH_CURRENT_SCHEMA["properties"].pop("next_check", None)
+_VERDICT_WATCH_CURRENT_SCHEMA["properties"].pop("evidence", None)
+
+_VERDICT_WATCH_DELTA_SCHEMA = {
+    "type": "object",
+    "required": [
+        "changed",
+        "score",
+        "verdict_changed",
+        "previous_verdict",
+        "current_verdict",
+        "signals_changed",
+        "new_risk_signals",
+        "cleared_risk_signals",
+        "market_changes",
+        "previous_generated_at",
+        "current_generated_at",
+    ],
+    "properties": {
+        "changed": {"type": "boolean"},
+        "score": {
+            "type": "object",
+            "required": ["previous", "current", "delta", "direction"],
+            "properties": {
+                "previous": {"type": ["number", "null"]},
+                "current": {"type": ["number", "null"]},
+                "delta": {"type": ["number", "null"]},
+                "direction": {
+                    "type": "string",
+                    "enum": ["riskier", "safer", "unchanged"],
+                },
+            },
+        },
+        "verdict_changed": {"type": "boolean"},
+        "previous_verdict": {
+            "type": ["string", "null"],
+            "enum": ["SOLID", "CAUTION", "DANGER", None],
+        },
+        "current_verdict": {
+            "type": ["string", "null"],
+            "enum": ["SOLID", "CAUTION", "DANGER", None],
+        },
+        "signals_changed": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["name", "previous_score", "current_score"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "previous_score": {"type": ["integer", "null"]},
+                    "current_score": {"type": ["integer", "null"]},
+                },
+            },
+        },
+        "new_risk_signals": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+        "cleared_risk_signals": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+        "market_changes": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": ["previous", "current"],
+                "properties": {
+                    "previous": {"type": ["string", "number", "null"]},
+                    "current": {"type": ["string", "number", "null"]},
+                },
+            },
+        },
+        "previous_generated_at": {"type": ["string", "null"]},
+        "current_generated_at": {"type": ["string", "null"]},
+    },
+}
+
+VERDICT_WATCH_OUTPUT_SCHEMA = {
+    "type": "object",
+    "required": ["token", "status", "delta", "current", "note"],
+    "properties": {
+        "token": {
+            "type": "object",
+            "required": ["address", "symbol", "name", "chain"],
+            "properties": {
+                "address": {"type": "string"},
+                "symbol": {"type": "string"},
+                "name": {"type": "string"},
+                "chain": {"type": "string"},
+            },
+        },
+        "status": {
+            "type": "string",
+            "enum": ["baseline_established", "delta"],
+        },
+        "delta": {
+            "anyOf": [{"type": "null"}, _VERDICT_WATCH_DELTA_SCHEMA],
+        },
+        "current": _VERDICT_WATCH_CURRENT_SCHEMA,
+        "note": {"type": "string"},
+        # next_check / evidence are NOT declared here: paid deliveries
+        # carry both blocks (attach_upgrades + the delivery layer), but
+        # declaring them pushed this route's 402 challenge header past
+        # the Railway edge limit — the exact trim pre-trade made on
+        # 2026-11-22 (see tests/test_pretrade_challenge_size.py).
+    },
+}
+
+# Example in the exact response shape: a baseline call whose current
+# verdict is the /v1/verdict example fixture (the dead-market pair).
+VERDICT_WATCH_OUTPUT_EXAMPLE = {
+    "token": VERDICT_OUTPUT_EXAMPLE["token"],
+    "status": "baseline_established",
+    "delta": None,
+    "current": VERDICT_OUTPUT_EXAMPLE,
+    "note": (
+        "First watch call for this token: the current verdict was "
+        "stored as the baseline. Buy again later to receive the "
+        "delta against it."
+    ),
+    "next_check": {"name": "pre-trade", "path": "/v1/pre-trade", "price_usd": 0.03},
+    "evidence": {
+        "settlement_tx": None,
+        "input_hash": canonical_input_hash(VERDICT_WATCH_INPUT_EXAMPLE),
+        "timestamp": "2026-12-05T00:00:00Z",
+    },
+}
+
+
+def bazaar_verdict_watch_extension() -> dict:
+    return _extension(
+        VERDICT_WATCH_INPUT_EXAMPLE,
+        VERDICT_WATCH_INPUT_SCHEMA,
+        VERDICT_WATCH_OUTPUT_EXAMPLE,
+        VERDICT_WATCH_OUTPUT_SCHEMA,
+    )
+
+
 def _accepts_for(settings: Settings, price_usdc: str) -> list[dict]:
     """Accepts for one route at `price_usdc`: Base always, plus Solana
     when the rail is enabled — mirrors the live 402 challenge per route."""
@@ -1078,6 +1236,31 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                 "outputSchema": {
                     **SECOND_OPINION_OUTPUT_SCHEMA,
                     "example": SECOND_OPINION_OUTPUT_EXAMPLE,
+                },
+            },
+            {
+                "resource": f"{base_url}/v1/verdict-watch",
+                "method": "POST",
+                "price": settings.verdict_watch_price_usdc,
+                "scheme": "exact",
+                "mimeType": "application/json",
+                "description": (
+                    "Verdict watch on one token: the first call stores the current verdict (score + six component signals) as the baseline; later calls return only what changed — score movement, verdict-band change, per-signal changes, signals newly flagged or cleared — plus the full current verdict. Use this when you already screened a token and want to pay only for change detection on re-checks."
+                    + (
+                        " Payable in USDC on Base or Solana."
+                        if settings.solana_enabled
+                        else ""
+                    )
+                ),
+                "tags": ["tokens", "defi", "risk", "verdict-watch", "watch", "monitoring", "screening", "agents"],
+                "accepts": _accepts_for(settings, settings.verdict_watch_price_usdc),
+                "inputSchema": {
+                    **VERDICT_WATCH_INPUT_SCHEMA,
+                    "example": VERDICT_WATCH_INPUT_EXAMPLE,
+                },
+                "outputSchema": {
+                    **VERDICT_WATCH_OUTPUT_SCHEMA,
+                    "example": VERDICT_WATCH_OUTPUT_EXAMPLE,
                 },
             },
             {
@@ -1304,6 +1487,18 @@ BUY / CAUTION / AVOID call, plus an agreement summary. The consensus
 sources are this service's own signals, labelled as such in the
 response; no third-party checker is consulted.
 
+`POST {base_url}/v1/verdict-watch` — {settings.verdict_watch_price_usdc} USDC{", payable on Base or Solana" if settings.solana_enabled else ", Base only"}.
+Body: `address` (required), `chain` (optional, default `base`) — the same
+shape as `/v1/verdict`. Repeat-buy delta product: the first call for a
+token stores the current verdict (score + the six component signals) as
+the baseline and returns `status: "baseline_established"` with
+`delta: null`; later calls return `status: "delta"` and a delta against
+the previous stored snapshot — score movement (previous / current /
+delta / direction), verdict-band change, per-signal score changes,
+signals newly flagged (score crossed to >= 50) or cleared, and headline
+market changes. Every call also returns the full current verdict under
+`current`. One snapshot is kept per token+chain; each call replaces it.
+
 Every paid response also carries `next_check` (one suggested follow-up
 route: name, path, price) and `evidence` (settlement_tx when available,
 the sha256 input_hash of the canonical request input, and the UTC
@@ -1359,6 +1554,7 @@ Paid API: token risk verdicts. Price: {settings.price_usdc} USDC per call, x402 
 - POST {base_url}/v1/pre-trade — paid {settings.pre_trade_price_usdc}{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"token_address": str, "chain"?: str, "wallet_address"?: str, "spender"?: str, "mode"?: "full"|"compact"}} — combined PROCEED / CAUTION / ABORT from token + wallet + allowance legs; compact returns the decision + worst leg + per-leg summaries
 - POST {base_url}/v1/batch-verdict — paid {settings.batch_verdict_price_usdc} flat{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"token_addresses": [str, ...], "mode"?: "full"|"compact"}} — 1-25 tokens, per-token verdicts riskiest first + summary counts; compact returns per-token verdict/score + counts only
 - POST {base_url}/v1/second-opinion — paid {settings.second_opinion_price_usdc}{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"address": str, "chain"?: str}} — the standard verdict plus a consensus block of independent in-house signals (liquidity exit-depth, trader flow, Base contract-risk read), each with its own call, plus an agreement summary. Paid responses carry next_check (suggested follow-up route) and evidence (settlement_tx / input_hash / timestamp)
+- POST {base_url}/v1/verdict-watch — paid {settings.verdict_watch_price_usdc}{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"address": str, "chain"?: str}} — verdict watch: first call stores the verdict (score + six signals) as the baseline (status baseline_established, delta null); later calls return only what changed (score movement, verdict-band change, per-signal changes, newly flagged/cleared signals, market changes) plus the full current verdict
 - GET {base_url}/quote — free price quote
 - GET {base_url}/health — free liveness check
 - GET {base_url}/.well-known/x402 — manifest

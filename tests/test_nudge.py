@@ -131,7 +131,7 @@ def test_manifest_publishes_inbox_and_route_count_holds(client):
     assert ext["endpoint"].endswith("/v1/nudge")
     assert ext["spec"].endswith("nudge-inbox.md")
     paid = [r for r in body["resources"] if r["method"] == "POST"]
-    assert len(paid) == 4  # the priced routes; inbound mail is free and not one of them
+    assert len(paid) == 5  # the priced routes; inbound mail is free and not one of them
     assert not any("nudge" in r["resource"] for r in body["resources"])
     assert "POST /v1/nudge" not in main.routes
 

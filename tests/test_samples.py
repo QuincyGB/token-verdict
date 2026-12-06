@@ -40,17 +40,24 @@ from app.discovery import (
     PRE_TRADE_OUTPUT_SCHEMA,
     SECOND_OPINION_OUTPUT_SCHEMA,
     VERDICT_OUTPUT_SCHEMA,
+    VERDICT_WATCH_OUTPUT_SCHEMA,
 )
 
-PRICED_ROUTES = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion"}
+PRICED_ROUTES = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion", "/v1/verdict-watch"}
 SCHEMA_PROPS = {
     "/v1/verdict": set(VERDICT_OUTPUT_SCHEMA.get("properties") or {}),
     "/v1/pre-trade": set(PRE_TRADE_OUTPUT_SCHEMA.get("properties") or {}),
     "/v1/batch-verdict": set(BATCH_OUTPUT_SCHEMA.get("properties") or {}),
     "/v1/second-opinion": set(SECOND_OPINION_OUTPUT_SCHEMA.get("properties") or {}),
+    "/v1/verdict-watch": set(VERDICT_WATCH_OUTPUT_SCHEMA.get("properties") or {}),
 }
 RECORDED_EXTRA_OK = {}
-SCHEMA_EXAMPLE_EXTRA_OK = {}
+SCHEMA_EXAMPLE_EXTRA_OK = {
+    # verdict-watch deliveries carry next_check/evidence, but its
+    # output schema deliberately does not declare them (challenge
+    # header budget — the pre-trade trim precedent in discovery.py).
+    "/v1/verdict-watch": {"next_check", "evidence"},
+}
 
 
 def test_every_priced_route_has_a_sample_file():
