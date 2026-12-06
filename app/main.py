@@ -575,6 +575,7 @@ async def x402_middleware(request: Request, call_next):
                 response,
                 service=settings.service_name,
                 price_units=PRICE_UNITS,
+                facilitator=delivery_ledger_svc.facilitator_label(settings),
                 debit_id=debit,
             )
         except Exception:
@@ -596,6 +597,7 @@ async def x402_middleware(request: Request, call_next):
         response,
         service=settings.service_name,
         price_units=PRICE_UNITS,
+        facilitator=delivery_ledger_svc.facilitator_label(settings),
     )
     return response
 

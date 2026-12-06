@@ -122,3 +122,35 @@ def test_unpaid_challenge_records_nothing(monkeypatch):
     out = asyncio.run(main.x402_middleware(_request(), _ok_handler))
     assert out.status_code == 402
     assert captured == []
+
+def test_settled_delivery_records_source_fields(monkeypatch):
+    """Attribution (2026-12-05): the record carries the caller's
+    User-Agent, any X-Verified-By verifier header, and the
+    facilitator label from this stall's own settings — the source
+    data buyer discovery is attributed from."""
+    captured = []
+    _settled_middleware(monkeypatch, captured)
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": PATH,
+        "headers": [
+            (b"user-agent", b"attribution-test/1.0"),
+            (b"x-verified-by", b"nohumans.directory"),
+        ],
+        "query_string": b"",
+        "server": ("test", 80),
+        "scheme": "http",
+        "client": ("test", 1),
+        "root_path": "",
+        "http_version": "1.1",
+    }
+    out = asyncio.run(main.x402_middleware(Request(scope), _ok_handler))
+    assert out.status_code == 200
+    (payload,) = captured
+    assert payload["user_agent"] == "attribution-test/1.0"
+    assert payload["x_verified_by"] == "nohumans.directory"
+    assert payload["facilitator"] == delivery_ledger_svc.facilitator_label(
+        main.settings
+    )
+    assert payload["facilitator"] is not None

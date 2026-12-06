@@ -30,6 +30,52 @@ LEDGER_URL = os.environ.get(
 ).rstrip("/")
 
 
+_SOURCE_VALUE_LIMIT = 512
+
+
+def _source_value(request, name: str) -> str | None:
+    """One attribution header value, trimmed and length-capped."""
+    value = (request.headers.get(name) or "").strip()
+    return value[:_SOURCE_VALUE_LIMIT] or None
+
+
+def source_fields(request, facilitator: str | None = None) -> dict:
+    """Attribution source fields for a delivery record (2026-12-05):
+    who called (User-Agent), who vouches for the caller
+    (X-Verified-By — directory scouts such as nohumans announce
+    themselves there), and which facilitator settled the payment.
+    Best-effort by design: absent headers record as None, never a
+    failed delivery."""
+    return {
+        "user_agent": _source_value(request, "user-agent"),
+        "x_verified_by": _source_value(request, "x-verified-by"),
+        "facilitator": facilitator or None,
+    }
+
+
+def facilitator_label(settings) -> str | None:
+    """Short label for the facilitator a stall's settings settle
+    through ('cdp' / 'payai' / the facilitator host otherwise) —
+    recorded on every delivery so buyer discovery can be split by
+    settlement rail."""
+    if settings is None:
+        return None
+    if getattr(settings, "use_cdp", False):
+        return "cdp"
+    if getattr(settings, "use_payai", False):
+        return "payai"
+    url = (getattr(settings, "facilitator_url", "") or "").strip()
+    if "facilitator.payai.network" in url:
+        return "payai"
+    if "api.cdp.coinbase.com" in url:
+        return "cdp"
+    if not url:
+        return None
+    from urllib.parse import urlparse
+
+    return urlparse(url).netloc or url
+
+
 class DeliveryRecordError(Exception):
     """The delivery record could not be written — the delivery it
     belongs to must fail loudly, never pass unrecorded."""
@@ -55,6 +101,7 @@ def build_payload(
     price_units: dict,
     credential: tuple[str, str] | None = None,
     debit_id: str | None = None,
+    facilitator: str | None = None,
 ) -> dict | None:
     """The delivery-record payload for a response, or None when the
     response is not a paid delivery (unpaid, error, unpriced path).
@@ -73,6 +120,7 @@ def build_payload(
         "service": service,
         "route": request.url.path,
         "amount_units": int(price_units[request.url.path]),
+        **source_fields(request, facilitator),
     }
     if credential is not None:
         kind, ref = credential
@@ -154,6 +202,7 @@ async def record_for_delivery(
     price_units: dict,
     credential: tuple[str, str] | None = None,
     debit_id: str | None = None,
+    facilitator: str | None = None,
 ) -> None:
     """Record this delivery, or raise DeliveryRecordError.
     Non-deliveries build no payload and return quietly."""
@@ -164,6 +213,7 @@ async def record_for_delivery(
         price_units=price_units,
         credential=credential,
         debit_id=debit_id,
+        facilitator=facilitator,
     )
     if payload is None:
         return
