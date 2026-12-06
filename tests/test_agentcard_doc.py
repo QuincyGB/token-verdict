@@ -27,6 +27,13 @@ def test_card_shape_and_provider():
         "streaming": False,
         "pushNotifications": False,
         "stateTransitionHistory": False,
+        "extensions": [
+            {
+                "uri": "https://github.com/google-a2a/a2a-x402/v0.1",
+                "description": "Supports payments using the x402 protocol for on-chain settlement.",
+                "required": True,
+            }
+        ],
     }
     assert card["x402"]["payTo"] == settings.pay_to
     assert card["x402"]["discovery"] == f"{BASE}/.well-known/x402"

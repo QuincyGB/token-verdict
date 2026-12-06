@@ -50,6 +50,7 @@ from .discovery import (
     bazaar_pre_trade_extension,
     bazaar_second_opinion_extension,
     bazaar_verdict_watch_extension,
+    fleet_pass_extension,
     llms_txt,
     skill_md,
     x402_manifest,
@@ -254,7 +255,13 @@ routes = {
         mime_type="application/json",
         service_name=settings.service_name,  # ≤32 chars, forwarded to Bazaar
         tags=["tokens", "defi", "risk", "research", "agents"],
-        extensions={"bazaar": bazaar_extension()},
+        extensions={
+            "bazaar": bazaar_extension(),
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.price_usdc.lstrip("$")) * 1_000_000)),
+                settings.price_usdc,
+            ),
+        },
     ),
     "POST /v1/pre-trade": RouteConfig(
         accepts=_accepts_for(settings.pre_trade_price_usdc),
@@ -262,7 +269,16 @@ routes = {
         mime_type="application/json",
         service_name=settings.service_name,
         tags=["tokens", "wallets", "defi", "risk", "pre-trade", "agents"],
-        extensions={"bazaar": bazaar_pre_trade_extension()},
+        extensions={
+            "bazaar": bazaar_pre_trade_extension(),
+            # compact: pre-trade's challenge header is the fleet's
+            # closest to the Railway edge limit (2026-11-22 outage).
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.pre_trade_price_usdc.lstrip("$")) * 1_000_000)),
+                settings.pre_trade_price_usdc,
+                compact=True,
+            ),
+        },
     ),
     "POST /v1/batch-verdict": RouteConfig(
         accepts=_accepts_for(settings.batch_verdict_price_usdc),
@@ -270,7 +286,13 @@ routes = {
         mime_type="application/json",
         service_name=settings.service_name,
         tags=["tokens", "batch", "defi", "risk", "screening", "agents"],
-        extensions={"bazaar": bazaar_batch_extension()},
+        extensions={
+            "bazaar": bazaar_batch_extension(),
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.batch_verdict_price_usdc.lstrip("$")) * 1_000_000)),
+                settings.batch_verdict_price_usdc,
+            ),
+        },
     ),
     "POST /v1/second-opinion": RouteConfig(
         accepts=_accepts_for(settings.second_opinion_price_usdc),
@@ -278,7 +300,13 @@ routes = {
         mime_type="application/json",
         service_name=settings.service_name,
         tags=["tokens", "defi", "risk", "second-opinion", "consensus", "agents"],
-        extensions={"bazaar": bazaar_second_opinion_extension()},
+        extensions={
+            "bazaar": bazaar_second_opinion_extension(),
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.second_opinion_price_usdc.lstrip("$")) * 1_000_000)),
+                settings.second_opinion_price_usdc,
+            ),
+        },
     ),
     "POST /v1/verdict-watch": RouteConfig(
         accepts=_accepts_for(settings.verdict_watch_price_usdc),
@@ -286,7 +314,13 @@ routes = {
         mime_type="application/json",
         service_name=settings.service_name,
         tags=["tokens", "defi", "risk", "verdict-watch", "watch", "monitoring", "agents"],
-        extensions={"bazaar": bazaar_verdict_watch_extension()},
+        extensions={
+            "bazaar": bazaar_verdict_watch_extension(),
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.verdict_watch_price_usdc.lstrip("$")) * 1_000_000)),
+                settings.verdict_watch_price_usdc,
+            ),
+        },
     ),
 }
 
