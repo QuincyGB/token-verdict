@@ -48,6 +48,11 @@
       "amount": "30000",
       "endpoint": "https://token-verdict-production.up.railway.app/v1/second-opinion",
       "name": "/v1/second-opinion"
+    },
+    {
+      "amount": "30000",
+      "endpoint": "https://token-verdict-production.up.railway.app/v1/verdict-watch",
+      "name": "/v1/verdict-watch"
     }
   ],
   "skills": [
@@ -182,6 +187,39 @@
         "agents"
       ],
       "url": "https://token-verdict-production.up.railway.app/v1/second-opinion"
+    },
+    {
+      "description": "Verdict watch on one token: the first call stores the current verdict (score + six component signals) as the baseline; later calls return only what changed — score movement, verdict-band change, per-signal changes, signals newly flagged or cleared — plus the full current verdict. Use this when you already screened a token and want to pay only for change detection on re-checks. Payable in USDC on Base or Solana.",
+      "id": "v1-verdict-watch",
+      "inputModes": [
+        "application/json"
+      ],
+      "method": "POST",
+      "name": "Verdict Watch",
+      "outputModes": [
+        "application/json"
+      ],
+      "price": {
+        "amount_units": "30000",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "display": "$0.03",
+        "network": "eip155:8453",
+        "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+        "protocol": "x402",
+        "scheme": "exact",
+        "usd": "0.03"
+      },
+      "tags": [
+        "tokens",
+        "defi",
+        "risk",
+        "verdict-watch",
+        "watch",
+        "monitoring",
+        "screening",
+        "agents"
+      ],
+      "url": "https://token-verdict-production.up.railway.app/v1/verdict-watch"
     }
   ],
   "url": "https://token-verdict-production.up.railway.app",
