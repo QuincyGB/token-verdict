@@ -1546,7 +1546,11 @@ _X402_CORS_EXPOSE_HEADERS = "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPO
 
 @app.middleware("http")
 async def _x402_browser_cors(request: Request, call_next):
-    if not request.url.path.startswith("/v1/"):
+    # Match on the /v1/... tail: the PC host runs uvicorn with
+    # --root-path /<stall>, and requests arrive prefixed
+    # (/token-verdict/v1/...), which must still get CORS headers.
+    _p = request.url.path
+    if not (_p.startswith("/v1/") or "/v1/" in _p):
         return await call_next(request)
     if request.method == "OPTIONS":
         return JSONResponse(
