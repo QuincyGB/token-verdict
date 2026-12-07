@@ -1504,6 +1504,26 @@ async def verdict_internal(req: VerdictRequest, request: Request):
     return await _run_verdict(req)
 
 
+@app.post("/v1/internal/verdict-watch")
+async def verdict_watch_internal(req: VerdictWatchRequest, request: Request):
+    """Fleet-internal unpaid path for StallRow's Watch Subscriptions
+    (Next-20 Round 2 item 16): the subscription runner calls the
+    paid route's own handler through this gate, so a subscription
+    check IS a verdict-watch call — same engine, same baseline
+    store, same delta shape. Same secret discipline as
+    /v1/internal/verdict: FLEET_INTERNAL_SECRET unset = 404, wrong
+    secret = 403. Deliberately absent from the x402 routes dict and
+    from every discovery surface."""
+    secret = settings.fleet_internal_secret
+    if not secret:
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    presented = request.headers.get("x-fleet-internal-secret", "")
+    if not hmac.compare_digest(presented, secret):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    log.info("fleet-internal verdict-watch call (watch subscription)")
+    return await verdict_watch(req)
+
+
 # --- Nudge inbox ------------------------------------------------------------------
 # The two-way leg of Fleet Check (app/nudge.py; spec:
 # x402-loop-kits/nudge-inbox.md). POST /v1/nudge is FREE — inbound
