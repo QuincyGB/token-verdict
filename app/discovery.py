@@ -337,8 +337,25 @@ def bazaar_extension() -> dict:
 
 
 def _extension(input_example: dict, input_schema: dict,
-               output_example: dict, output_schema: dict) -> dict:
-    """The canonical v2 Bazaar extension shape (see bazaar_extension)."""
+               output_example: dict, output_schema: dict,
+               *, slim_spec_output_example: bool = False) -> dict:
+    """The canonical v2 Bazaar extension shape (see bazaar_extension).
+
+    `slim_spec_output_example` (pre-trade only, Next-20 round 2 item
+    11): the canonical shape embeds the output schema TWICE — once as
+    the consumer-facing `info.output.schema` and once inside the
+    meta-schema as the schema of `info.output.example`. Pre-trade's
+    output schema is the fleet's largest, and that second copy cost
+    ~3.9 KB raw (~5.2 KB of base64 header), pushing the live
+    PAYMENT-REQUIRED header to 15,544 chars against the Railway
+    edge's ~16 KB limit (measured 2026-12-06). With the flag, the
+    meta-schema constrains the example only to `{"type": "object"}`;
+    the full output schema stays in `info.output.schema`, the shipped
+    example is still validated against it by the test suite, and the
+    slimmed extension still passes the x402 SDK's own
+    validate_discovery_extension / _spec validators. Payment
+    semantics (accepts, resource, other extensions) are untouched.
+    """
     return {
         "info": {
             "input": {
@@ -372,7 +389,11 @@ def _extension(input_example: dict, input_schema: dict,
                     "type": "object",
                     "properties": {
                         "type": {"type": "string"},
-                        "example": output_schema,
+                        "example": (
+                            {"type": "object"}
+                            if slim_spec_output_example
+                            else output_schema
+                        ),
                         "schema": {"type": "object"},
                     },
                     "required": ["type"],
@@ -670,6 +691,9 @@ def bazaar_pre_trade_extension() -> dict:
         PRE_TRADE_INPUT_SCHEMA,
         PRE_TRADE_COMPACT_OUTPUT_EXAMPLE,
         PRE_TRADE_OUTPUT_SCHEMA,
+        # Header-size slimming (see _extension): pre-trade's challenge
+        # is the fleet's closest to the Railway edge limit.
+        slim_spec_output_example=True,
     )
 
 
