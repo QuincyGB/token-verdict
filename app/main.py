@@ -251,10 +251,11 @@ BATCH_DESCRIPTION = (
 
 routes = {
     "POST /v1/verdict": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/verdict",
         accepts=_accepts,
         description=VERDICT_DESCRIPTION,
         mime_type="application/json",
-        service_name=settings.service_name,  # ≤32 chars, forwarded to Bazaar
+        service_name=settings.display_name,  # ≤32 chars, forwarded to Bazaar
         tags=["tokens", "defi", "risk", "research", "agents"],
         extensions={
             "bazaar": bazaar_extension(),
@@ -265,10 +266,11 @@ routes = {
         },
     ),
     "POST /v1/pre-trade": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/pre-trade",
         accepts=_accepts_for(settings.pre_trade_price_usdc),
         description=PRE_TRADE_DESCRIPTION,
         mime_type="application/json",
-        service_name=settings.service_name,
+        service_name=settings.display_name,
         tags=["tokens", "wallets", "defi", "risk", "pre-trade", "agents"],
         extensions={
             "bazaar": bazaar_pre_trade_extension(),
@@ -282,10 +284,11 @@ routes = {
         },
     ),
     "POST /v1/batch-verdict": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/batch-verdict",
         accepts=_accepts_for(settings.batch_verdict_price_usdc),
         description=BATCH_DESCRIPTION,
         mime_type="application/json",
-        service_name=settings.service_name,
+        service_name=settings.display_name,
         tags=["tokens", "batch", "defi", "risk", "screening", "agents"],
         extensions={
             "bazaar": bazaar_batch_extension(),
@@ -296,10 +299,11 @@ routes = {
         },
     ),
     "POST /v1/second-opinion": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/second-opinion",
         accepts=_accepts_for(settings.second_opinion_price_usdc),
         description=SECOND_OPINION_DESCRIPTION,
         mime_type="application/json",
-        service_name=settings.service_name,
+        service_name=settings.display_name,
         tags=["tokens", "defi", "risk", "second-opinion", "consensus", "agents"],
         extensions={
             "bazaar": bazaar_second_opinion_extension(),
@@ -310,10 +314,11 @@ routes = {
         },
     ),
     "POST /v1/verdict-watch": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/verdict-watch",
         accepts=_accepts_for(settings.verdict_watch_price_usdc),
         description=VERDICT_WATCH_DESCRIPTION,
         mime_type="application/json",
-        service_name=settings.service_name,
+        service_name=settings.display_name,
         tags=["tokens", "defi", "risk", "verdict-watch", "watch", "monitoring", "agents"],
         extensions={
             "bazaar": bazaar_verdict_watch_extension(),
@@ -1097,7 +1102,7 @@ async def landing(request: Request):
     # (AgentBazaar, observed 2026-12-06; see app/a2a.py).
     accept = request.headers.get("accept", "")
     if "text/html" not in accept:
-        card = agent_card(settings, _public_base(request))
+        card = agent_card(settings, settings.canonical_base_url)
         return JSONResponse({
             "name": card["name"],
             "description": card["description"],
@@ -1120,7 +1125,7 @@ async def _a2a_dispatch(request: Request):
         return Response(status_code=405)
     if not isinstance(payload, dict) or "method" not in payload:
         return Response(status_code=405)
-    card = agent_card(settings, _public_base(request))
+    card = agent_card(settings, settings.canonical_base_url)
     method = payload.get("method") or ""
     if method in ("message/send", "SendMessage", "message/stream",
                   "SendStreamingMessage"):
@@ -1193,7 +1198,7 @@ async def quote():
 
 @app.get("/.well-known/x402")
 async def well_known(request: Request):
-    return JSONResponse(x402_manifest(settings, _public_base(request)))
+    return JSONResponse(x402_manifest(settings, settings.canonical_base_url))
 
 
 @app.get("/.well-known/402index-verify.txt", response_class=PlainTextResponse)
@@ -1210,7 +1215,7 @@ async def aipaygen_verify():
 
 @app.get("/.well-known/agent-card.json")
 async def agent_card_document(request: Request):
-    return JSONResponse(agent_card(settings, _public_base(request)))
+    return JSONResponse(agent_card(settings, settings.canonical_base_url))
 
 
 @app.get("/.well-known/stability-manifest.json")

@@ -52,6 +52,8 @@ class Settings:
     service_name: str
     fetch_timeout_s: float
     port: int
+    canonical_base_url: str = "https://token-verdict.verdictrow.com"
+    display_name: str = "Token Verdict"
     # Solana rail (second x402 payment network; off unless enabled).
     solana_enabled: bool = False
     solana_pay_to: str = SOLANA_OWNER_WALLET
@@ -137,6 +139,8 @@ def load_settings() -> Settings:
         network=network,
         facilitator_url=facilitator_url,
         service_name=os.environ.get("X402_SERVICE_NAME", "token-verdict").strip(),
+        canonical_base_url=os.environ.get("X402_CANONICAL_BASE_URL", "https://token-verdict.verdictrow.com").strip().rstrip("/"),
+        display_name=os.environ.get("X402_DISPLAY_NAME", "Token Verdict").strip(),
         fetch_timeout_s=float(os.environ.get("X402_FETCH_TIMEOUT_S", "15")),
         port=int(os.environ.get("PORT", "3000")),
         solana_enabled=solana_enabled,

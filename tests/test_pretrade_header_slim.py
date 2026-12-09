@@ -108,7 +108,7 @@ def test_decoded_challenge_payment_semantics_unchanged():
     route = main.routes["POST /v1/pre-trade"]
     assert challenge["resource"]["description"] == route.description
     assert challenge["resource"]["mimeType"] == "application/json"
-    assert challenge["resource"]["serviceName"] == "token-verdict"
+    assert challenge["resource"]["serviceName"] == "Token Verdict"
     assert challenge["resource"]["url"].endswith("/v1/pre-trade")
 
     # Test env runs with the Solana rail off: exactly one accept, and
