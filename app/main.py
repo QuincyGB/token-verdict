@@ -171,7 +171,9 @@ _accepts = _accepts_for(settings.price_usdc)
 
 # Route descriptions are echoed into the x402 payment payload's
 # `resource` and schema-validated by the CDP facilitator at verify:
-# its description cap is 512 chars. Keep every description (incl. the
+# its description cap is 500 chars (bisected externally: 500 passes,
+# 501 fails; verdict-watch at 504 was rejected 2026-12-08/09 while the
+# 512 this comment used to claim let it through). Keep every description (incl. the
 # Solana clause below) under it — pinned by tests/test_description_cap.py.
 VERDICT_DESCRIPTION = (
     "Send a token contract address, get a risk verdict. Returns SOLID / "
@@ -220,11 +222,11 @@ SECOND_OPINION_DESCRIPTION = (
 
 VERDICT_WATCH_DESCRIPTION = (
     "Verdict watch on one token: the first call stores the current "
-    "SOLID / CAUTION / DANGER verdict — score plus the six component "
-    "signals — as the baseline; later calls return only what changed "
-    "(score movement, verdict-band change, per-signal changes, signals "
-    "newly flagged or cleared, market moves) plus the full current "
-    "verdict. Use this when an agent already screened a token and "
+    "SOLID / CAUTION / DANGER verdict — score plus the six signals — "
+    "as the baseline; later calls return only what changed (score "
+    "movement, verdict-band change, per-signal changes, signals newly "
+    "flagged or cleared, market moves) plus the full current verdict. "
+    "Use this when an agent screened a token and "
     "wants change detection on re-checks instead of a fresh screen."
     + (
         " Payable in USDC on Base or Solana — same price on either rail."
