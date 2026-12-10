@@ -224,7 +224,7 @@ Bazaar (x402 discovery)
 ## Fleet & discovery links
 
 One of five Verdict Row stalls — 40 priced routes fleet-wide, one
-payTo (`0x4e31ec77ca099fd95cbc1c4042ca26a249a38181`), contact
+payTo (`0xb33552AD6a8Db13Da464674C40b90A82f80C79D5`), contact
 patrol@verdictrow.com (Ren, Verdict Row Patrol).
 
 - **Inspector Quickstart Pack** (hosted on StallRow):

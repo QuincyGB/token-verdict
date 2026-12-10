@@ -56,7 +56,7 @@ def _settings(**env):
 
 def _bare_settings(facilitator_url, **kw):
     return Settings(
-        pay_to="0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+        pay_to="0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
         price_usdc="$0.02",
         network="eip155:8453",
         facilitator_url=facilitator_url,

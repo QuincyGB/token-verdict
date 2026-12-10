@@ -261,7 +261,7 @@ def test_replay_guard_and_hooks():
         network=BASE_NETWORK,
         asset="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         amount="20000",
-        pay_to="0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+        pay_to="0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
         max_timeout_seconds=300,
         extra={},
     )
@@ -293,7 +293,7 @@ async def test_resource_server_dual_rail_402_and_verify():
         ResourceConfig(
             scheme="exact",
             network=BASE_NETWORK,
-            pay_to="0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+            pay_to="0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
             price="$0.02",
         )
     )[0]

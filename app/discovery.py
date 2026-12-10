@@ -584,7 +584,7 @@ PRE_TRADE_OUTPUT_SCHEMA = {
 PRE_TRADE_INPUT_EXAMPLE = {
     "token_address": "0x2821d96B5FC81aEC3763340b375a846a89A3Ec1b",
     "chain": "base",
-    "wallet_address": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+    "wallet_address": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
     "spender": None,
 }
 
@@ -596,7 +596,7 @@ PRE_TRADE_OUTPUT_EXAMPLE = {
     "verdict": "CAUTION",
     "score": 35.0,
     "token": VERDICT_OUTPUT_EXAMPLE["token"],
-    "wallet": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+    "wallet": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
     "spender": None,
     "legs": {
         "token": {
@@ -610,7 +610,7 @@ PRE_TRADE_OUTPUT_EXAMPLE = {
         },
         "wallet": {
             "status": "ok",
-            "address": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+            "address": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
             "verdict": "SAFE",
             "risk_score": 0,
             "sanctions": {
@@ -655,7 +655,7 @@ PRE_TRADE_COMPACT_OUTPUT_EXAMPLE = {
     "verdict": "CAUTION",
     "score": 35.0,
     "token": VERDICT_OUTPUT_EXAMPLE["token"],
-    "wallet": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+    "wallet": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
     "spender": None,
     "worst_leg": "token",
     "legs": [
@@ -1243,7 +1243,7 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                     "Use this when screening a token before buying, swapping, "
                     "or routing funds into it."
                 ),
-                "tags": ["tokens", "defi", "risk", "research", "agents", "token-risk", "pre-trade", "screening"],
+                "tags": ["token-risk-check", "rug-check", "token-screening", "base"],
                 "accepts": accepts,
                 "inputSchema": {**VERDICT_INPUT_SCHEMA, "example": VERDICT_INPUT_EXAMPLE},
                 "outputSchema": {**VERDICT_OUTPUT_SCHEMA, "example": VERDICT_OUTPUT_EXAMPLE},
@@ -1268,7 +1268,7 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                         else ""
                     )
                 ),
-                "tags": ["tokens", "wallets", "defi", "risk", "pre-trade", "agents", "pre-trade-guard", "payto", "wallet-risk"],
+                "tags": ["pre-trade", "token-risk-check", "wallet-risk", "base"],
                 "accepts": _accepts_for(settings, settings.pre_trade_price_usdc),
                 "inputSchema": {
                     **PRE_TRADE_INPUT_SCHEMA,
@@ -1293,7 +1293,7 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                         else ""
                     )
                 ),
-                "tags": ["tokens", "batch", "defi", "risk", "screening", "agents", "token-screening", "pre-trade"],
+                "tags": ["batch-token-screening", "token-risk", "screening", "base"],
                 "accepts": _accepts_for(settings, settings.batch_verdict_price_usdc),
                 "inputSchema": {
                     **BATCH_INPUT_SCHEMA,
@@ -1318,7 +1318,7 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                         else ""
                     )
                 ),
-                "tags": ["tokens", "defi", "risk", "second-opinion", "consensus", "screening", "agents"],
+                "tags": ["second-opinion", "token-risk", "consensus", "base"],
                 "accepts": _accepts_for(settings, settings.second_opinion_price_usdc),
                 "inputSchema": {
                     **SECOND_OPINION_INPUT_SCHEMA,
@@ -1343,7 +1343,7 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                         else ""
                     )
                 ),
-                "tags": ["tokens", "defi", "risk", "verdict-watch", "watch", "monitoring", "screening", "agents"],
+                "tags": ["token-monitoring", "change-detection", "verdict-watch", "base"],
                 "accepts": _accepts_for(settings, settings.verdict_watch_price_usdc),
                 "inputSchema": {
                     **VERDICT_WATCH_INPUT_SCHEMA,

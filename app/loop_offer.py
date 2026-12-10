@@ -63,6 +63,7 @@ def loop_offer() -> dict:
             "webhook when it changes."
         ),
         "discovery": "/.well-known/verdict-row.json",
+        "next_call": {"route": "/v1/verdict-watch", "method": "POST", "price_usd": 0.03, "when": "to baseline this token and later see only deltas, or use the watch subscription below for recurring checks"},
         "offers": [
             {
                 "id": "fleet_pass",
@@ -151,6 +152,15 @@ def loop_offer() -> dict:
                     "deliveries_debited": False,
                     "ledger": ledger,
                 },
+            },
+            {
+                "id": "watch_subscription",
+                "route": "/v1/watch-subscription",
+                "url": f"{ledger}/v1/watch-subscription",
+                "method": "POST",
+                "price_usd": 0.30,
+                "what_it_is": "10 recurring verdict checks of one token, prepaid; only a CHANGED check is delivered (webhook plus free poll). 90-day expiry.",
+                "terms": {"checks": 10, "kinds": ["contract", "approval", "verdict"], "ledger": ledger},
             },
             {
                 "id": "recheck_feed",

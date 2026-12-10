@@ -258,7 +258,7 @@ routes = {
         description=VERDICT_DESCRIPTION,
         mime_type="application/json",
         service_name=settings.display_name,  # ≤32 chars, forwarded to Bazaar
-        tags=["tokens", "defi", "risk", "research", "agents"],
+        tags=["token-risk-check", "rug-check", "token-screening", "base"],  # task words, max five
         extensions={
             "bazaar": bazaar_extension(),
             "fleet-pass": fleet_pass_extension(
@@ -273,7 +273,7 @@ routes = {
         description=PRE_TRADE_DESCRIPTION,
         mime_type="application/json",
         service_name=settings.display_name,
-        tags=["tokens", "wallets", "defi", "risk", "pre-trade", "agents"],
+        tags=["pre-trade", "token-risk-check", "wallet-risk", "base"],  # task words, max five
         extensions={
             "bazaar": bazaar_pre_trade_extension(),
             # compact: pre-trade's challenge header is the fleet's
@@ -291,7 +291,7 @@ routes = {
         description=BATCH_DESCRIPTION,
         mime_type="application/json",
         service_name=settings.display_name,
-        tags=["tokens", "batch", "defi", "risk", "screening", "agents"],
+        tags=["batch-token-screening", "token-risk", "screening", "base"],  # task words, max five
         extensions={
             "bazaar": bazaar_batch_extension(),
             "fleet-pass": fleet_pass_extension(
@@ -306,7 +306,7 @@ routes = {
         description=SECOND_OPINION_DESCRIPTION,
         mime_type="application/json",
         service_name=settings.display_name,
-        tags=["tokens", "defi", "risk", "second-opinion", "consensus", "agents"],
+        tags=["second-opinion", "token-risk", "consensus", "base"],  # task words, max five
         extensions={
             "bazaar": bazaar_second_opinion_extension(),
             "fleet-pass": fleet_pass_extension(
@@ -321,7 +321,7 @@ routes = {
         description=VERDICT_WATCH_DESCRIPTION,
         mime_type="application/json",
         service_name=settings.display_name,
-        tags=["tokens", "defi", "risk", "verdict-watch", "watch", "monitoring", "agents"],
+        tags=["token-monitoring", "change-detection", "verdict-watch", "base"],  # task words, max five
         extensions={
             "bazaar": bazaar_verdict_watch_extension(),
             "fleet-pass": fleet_pass_extension(
@@ -1212,7 +1212,7 @@ async def index402_verify():
 @app.get("/.well-known/aipaygen-x402.txt", response_class=PlainTextResponse)
 async def aipaygen_verify():
     # AIPayGen domain-ownership verification: serves the payTo wallet address.
-    return "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181"
+    return settings.pay_to
 
 
 @app.get("/.well-known/agent-card.json")
