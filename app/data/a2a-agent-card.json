@@ -31,27 +31,27 @@
   "services": [
     {
       "amount": "20000",
-      "endpoint": "https://token-verdict-production.up.railway.app/v1/verdict",
+      "endpoint": "https://token-verdict.verdictrow.com/v1/verdict",
       "name": "/v1/verdict"
     },
     {
       "amount": "30000",
-      "endpoint": "https://token-verdict-production.up.railway.app/v1/pre-trade",
+      "endpoint": "https://token-verdict.verdictrow.com/v1/pre-trade",
       "name": "/v1/pre-trade"
     },
     {
       "amount": "100000",
-      "endpoint": "https://token-verdict-production.up.railway.app/v1/batch-verdict",
+      "endpoint": "https://token-verdict.verdictrow.com/v1/batch-verdict",
       "name": "/v1/batch-verdict"
     },
     {
       "amount": "30000",
-      "endpoint": "https://token-verdict-production.up.railway.app/v1/second-opinion",
+      "endpoint": "https://token-verdict.verdictrow.com/v1/second-opinion",
       "name": "/v1/second-opinion"
     },
     {
       "amount": "30000",
-      "endpoint": "https://token-verdict-production.up.railway.app/v1/verdict-watch",
+      "endpoint": "https://token-verdict.verdictrow.com/v1/verdict-watch",
       "name": "/v1/verdict-watch"
     }
   ],
@@ -78,16 +78,12 @@
         "usd": "0.02"
       },
       "tags": [
-        "tokens",
-        "defi",
-        "risk",
-        "research",
-        "agents",
-        "token-risk",
-        "pre-trade",
-        "screening"
+        "token-risk-check",
+        "rug-check",
+        "token-screening",
+        "base"
       ],
-      "url": "https://token-verdict-production.up.railway.app/v1/verdict"
+      "url": "https://token-verdict.verdictrow.com/v1/verdict"
     },
     {
       "description": "Combined go/no-go before a trade: PROCEED / CAUTION / ABORT from the token's market verdict, the wallet's sanctions/age/poisoning check, and (with a spender) its ERC-20 approvals. Mode 'compact' returns the decision plus per-leg summaries. Use this when an agent is about to swap or pay and needs token + wallet + allowance risk in one call. Payable in USDC on Base or Solana.",
@@ -111,17 +107,12 @@
         "usd": "0.03"
       },
       "tags": [
-        "tokens",
-        "wallets",
-        "defi",
-        "risk",
         "pre-trade",
-        "agents",
-        "pre-trade-guard",
-        "payto",
-        "wallet-risk"
+        "token-risk-check",
+        "wallet-risk",
+        "base"
       ],
-      "url": "https://token-verdict-production.up.railway.app/v1/pre-trade"
+      "url": "https://token-verdict.verdictrow.com/v1/pre-trade"
     },
     {
       "description": "Screen 1-25 Base tokens in one flat-fee call: SOLID / CAUTION / DANGER verdicts with scores, riskiest first, plus summary counts; unfetchable tokens return UNKNOWN with a reason. Mode 'compact' returns verdict/score and counts only. Use this when screening tokens before trading. Payable in USDC on Base or Solana.",
@@ -145,16 +136,12 @@
         "usd": "0.1"
       },
       "tags": [
-        "tokens",
-        "batch",
-        "defi",
-        "risk",
+        "batch-token-screening",
+        "token-risk",
         "screening",
-        "agents",
-        "token-screening",
-        "pre-trade"
+        "base"
       ],
-      "url": "https://token-verdict-production.up.railway.app/v1/batch-verdict"
+      "url": "https://token-verdict.verdictrow.com/v1/batch-verdict"
     },
     {
       "description": "Second opinion on one token: the standard verdict plus a consensus block of independent in-house signals (liquidity exit-depth, trader flow, and a Base contract-risk read), each with its own BUY / CAUTION / AVOID call and an agreement summary. Use this when a token screen is borderline and you want a cross-check before trading. Payable in USDC on Base or Solana.",
@@ -178,15 +165,12 @@
         "usd": "0.03"
       },
       "tags": [
-        "tokens",
-        "defi",
-        "risk",
         "second-opinion",
+        "token-risk",
         "consensus",
-        "screening",
-        "agents"
+        "base"
       ],
-      "url": "https://token-verdict-production.up.railway.app/v1/second-opinion"
+      "url": "https://token-verdict.verdictrow.com/v1/second-opinion"
     },
     {
       "description": "Verdict watch on one token: the first call stores the current verdict (score + six component signals) as the baseline; later calls return only what changed — score movement, verdict-band change, per-signal changes, signals newly flagged or cleared — plus the full current verdict. Use this when you already screened a token and want to pay only for change detection on re-checks. Payable in USDC on Base or Solana.",
@@ -210,16 +194,12 @@
         "usd": "0.03"
       },
       "tags": [
-        "tokens",
-        "defi",
-        "risk",
+        "token-monitoring",
+        "change-detection",
         "verdict-watch",
-        "watch",
-        "monitoring",
-        "screening",
-        "agents"
+        "base"
       ],
-      "url": "https://token-verdict-production.up.railway.app/v1/verdict-watch"
+      "url": "https://token-verdict.verdictrow.com/v1/verdict-watch"
     }
   ],
   "url": "https://token-verdict-production.up.railway.app",

@@ -28,7 +28,11 @@ USDC_ASSET = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
 # publish-and-verify: the proofs must stay published permanently — removing
 # them un-verifies the x402scan listing. DO NOT REMOVE.
 OWNERSHIP_PROOFS = [
-    "0xabf6bc4b30ac8f7c9ada7b8797400e0eb2153b5b2c460c0cfb8086373f31df12498d67e2b7bef67064387abad05b0d6f0180591db4a19f8b64b48d6f74de8f2d1c"
+    "0xabf6bc4b30ac8f7c9ada7b8797400e0eb2153b5b2c460c0cfb8086373f31df12498d67e2b7bef67064387abad05b0d6f0180591db4a19f8b64b48d6f74de8f2d1c",
+    # ops payTo, EIP-191 bare origin https://token-verdict-production.up.railway.app (2026-12-10, appended)
+    "0xd6a646f304c24192d1fa8b1ea97ad77c73ea73c0ca1face7e32de149c6aa4b9472bb7b2c9e2ea41519b0595ed3b3f63ede08410c57034d9e59b45efef807dda51c",
+    # ops payTo, EIP-191 bare origin https://token-verdict.verdictrow.com (2026-12-10, appended)
+    "0x9d40b6fee48da5725fbf48c4379b0c74acad0efbc97e54eddb39d163c1583a9e3ea4f5a7c611c9d05cbefbdfbe1b61977bb970bb5a543ed5318486f2659dacae1c",
 ]
 
 
