@@ -3,7 +3,7 @@
   "change_policy": {
     "statement": "Prices and output schemas recorded here change only under a new signed manifest version, published before or with the change taking effect; changes are also announced in the fleet's public change record as they land. A served route whose price or schema fingerprint disagrees with the latest signed manifest is a defect — report it to patrol@verdictrow.com."
   },
-  "issued_at": "2026-12-10T18:19:01Z",
+  "issued_at": "2026-12-11T22:16:14Z",
   "manifest": "verdict-row-stability/v1",
   "pay_to": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
   "routes": [
@@ -96,29 +96,6 @@
         }
       ],
       "method": "POST",
-      "resource": "https://token-verdict.verdictrow.com/v1/second-opinion",
-      "schema_fingerprint": "sha256:29b4cb9e606236453499262f7122774c8d261d91c6688520019c338e270e42b7"
-    },
-    {
-      "accepts": [
-        {
-          "amount": "30000",
-          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-          "maxTimeoutSeconds": 300,
-          "network": "eip155:8453",
-          "payTo": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
-          "scheme": "exact"
-        },
-        {
-          "amount": "30000",
-          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-          "maxTimeoutSeconds": 300,
-          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
-          "payTo": "FeyyAfoCbn1psQ6x8gxN8YQbXZVpTSibZwP6mkXckXUJ",
-          "scheme": "exact"
-        }
-      ],
-      "method": "POST",
       "resource": "https://token-verdict.verdictrow.com/v1/verdict-watch",
       "schema_fingerprint": "sha256:0de234a011b10eab7fa29c19363e04ba8e472b3bd9284edf3b5314c4e3dfea42"
     },
@@ -129,8 +106,8 @@
       "schema_fingerprint": "sha256:06334c74179fe04003e14ffd129c8518b8c3380bfea5e3d1308f4f4888c8f6e2"
     }
   ],
-  "signature": "0x3548a98a56e7e4d18aee2d380e7f3de66317a501fdad41f3bc8ddadb2093dfbd4a88f716a0c5ee8e3fc5e114e4dcdf5f891cbbf7982d7181649b870aa49e37a61c",
+  "signature": "0x17bfb3e16de6767ec95bad7a36c1f0b04acd6c546499957ef578f7f3a5c5a6d7372cba9bb9948ed83f27281720d48057a919230d1e2a54f686f9bb1cdf38aa461c",
   "signer": "0xa4f183a6799F0310FcCC545B07F2DcC960223de2",
   "stall": "token-verdict",
-  "version": "2026-12-10.1"
+  "version": "2026-12-11.1"
 }
