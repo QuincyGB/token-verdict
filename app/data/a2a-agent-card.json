@@ -18,7 +18,7 @@
   "defaultOutputModes": [
     "application/json"
   ],
-  "description": "Send a token contract address, get a risk verdict. Returns SOLID / CAUTION / DANGER with a 0-100 score, six weighted market-structure signals and a written analyst take. Built for AI agents screening tokens — no API key, no signup, $0.02 USDC per call on Base or Solana. Use this when an agent is about to buy, swap, or route funds into a token and needs a fast risk screen first.",
+  "description": "Send a token contract address, get a risk verdict. Returns SOLID / CAUTION / DANGER with a 0-100 score, six weighted market-structure signals and a written analyst take. Built for AI agents screening tokens \u2014 no API key, no signup, $0.02 USDC per call on Base or Solana. Use this when an agent is about to buy, swap, or route funds into a token and needs a fast risk screen first.",
   "discovery_bundle": "https://token-verdict-production.up.railway.app/.well-known/verdict-row.json",
   "documentationUrl": "https://token-verdict-production.up.railway.app/llms.txt",
   "name": "Token Verdict",
@@ -43,11 +43,6 @@
       "amount": "100000",
       "endpoint": "https://token-verdict.verdictrow.com/v1/batch-verdict",
       "name": "/v1/batch-verdict"
-    },
-    {
-      "amount": "30000",
-      "endpoint": "https://token-verdict.verdictrow.com/v1/second-opinion",
-      "name": "/v1/second-opinion"
     },
     {
       "amount": "30000",
@@ -144,36 +139,7 @@
       "url": "https://token-verdict.verdictrow.com/v1/batch-verdict"
     },
     {
-      "description": "Second opinion on one token: the standard verdict plus a consensus block of independent in-house signals (liquidity exit-depth, trader flow, and a Base contract-risk read), each with its own BUY / CAUTION / AVOID call and an agreement summary. Use this when a token screen is borderline and you want a cross-check before trading. Payable in USDC on Base or Solana.",
-      "id": "v1-second-opinion",
-      "inputModes": [
-        "application/json"
-      ],
-      "method": "POST",
-      "name": "Second Opinion",
-      "outputModes": [
-        "application/json"
-      ],
-      "price": {
-        "amount_units": "30000",
-        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-        "display": "$0.03",
-        "network": "eip155:8453",
-        "payTo": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
-        "protocol": "x402",
-        "scheme": "exact",
-        "usd": "0.03"
-      },
-      "tags": [
-        "second-opinion",
-        "token-risk",
-        "consensus",
-        "base"
-      ],
-      "url": "https://token-verdict.verdictrow.com/v1/second-opinion"
-    },
-    {
-      "description": "Verdict watch on one token: the first call stores the current verdict (score + six component signals) as the baseline; later calls return only what changed — score movement, verdict-band change, per-signal changes, signals newly flagged or cleared — plus the full current verdict. Use this when you already screened a token and want to pay only for change detection on re-checks. Payable in USDC on Base or Solana.",
+      "description": "Verdict watch on one token: the first call stores the current verdict (score + six component signals) as the baseline; later calls return only what changed \u2014 score movement, verdict-band change, per-signal changes, signals newly flagged or cleared \u2014 plus the full current verdict. Use this when you already screened a token and want to pay only for change detection on re-checks. Payable in USDC on Base or Solana.",
       "id": "v1-verdict-watch",
       "inputModes": [
         "application/json"

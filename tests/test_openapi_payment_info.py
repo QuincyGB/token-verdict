@@ -13,7 +13,6 @@ PAID = {
     "/v1/verdict": main.settings.price_usdc,
     "/v1/pre-trade": main.settings.pre_trade_price_usdc,
     "/v1/batch-verdict": main.settings.batch_verdict_price_usdc,
-    "/v1/second-opinion": main.settings.second_opinion_price_usdc,
     "/v1/verdict-watch": main.settings.verdict_watch_price_usdc,
 }
 

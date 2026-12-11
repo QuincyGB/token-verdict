@@ -22,19 +22,18 @@ from app.discovery import agent_card
 A2A_X402_URI = "https://github.com/google-a2a/a2a-x402/v0.1"
 TOKEN = "0x" + "833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
 
-# path -> (payload, base amount units, $5-pass calls, $20-pass calls)
+# path -> (payload, base amount units, $5-pass calls)
 ROUTES = {
-    "/v1/verdict": ({"address": TOKEN, "chain": "base"}, "20000", 250, 1000),
-    "/v1/pre-trade": ({"token_address": TOKEN, "chain": "base"}, "30000", 166, 666),
-    "/v1/batch-verdict": ({"token_addresses": [TOKEN]}, "100000", 50, 200),
-    "/v1/second-opinion": ({"address": TOKEN, "chain": "base"}, "30000", 166, 666),
-    "/v1/verdict-watch": ({"address": TOKEN, "chain": "base"}, "30000", 166, 666),
+    "/v1/verdict": ({"address": TOKEN, "chain": "base"}, "20000", 250),
+    "/v1/pre-trade": ({"token_address": TOKEN, "chain": "base"}, "30000", 166),
+    "/v1/batch-verdict": ({"token_addresses": [TOKEN]}, "100000", 50),
+    "/v1/verdict-watch": ({"address": TOKEN, "chain": "base"}, "30000", 166),
 }
 
 
 def test_all_challenges_carry_fleet_pass_math():
     client = TestClient(main.app, raise_server_exceptions=False)
-    for path, (payload, amount, calls5, calls20) in ROUTES.items():
+    for path, (payload, amount, calls5) in ROUTES.items():
         r = client.post(path, json=payload)
         assert r.status_code == 402, (path, r.text)
         header = r.headers.get("payment-required")
@@ -45,7 +44,7 @@ def test_all_challenges_carry_fleet_pass_math():
         line = info["description"]
         assert "Fleet Pass" in line and "90-day" in line, (path, line)
         assert f"{calls5} calls" in line or f"covers {calls5}" in line, (path, line)
-        assert str(calls20) in line, (path, line)
+        assert "$20" not in line, (path, line)
         assert "x-fleet-pass" in line, (path, line)
         base_accepts = [a for a in ch["accepts"] if a["network"] == "eip155:8453"]
         assert base_accepts and base_accepts[0]["amount"] == amount, path

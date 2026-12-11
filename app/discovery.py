@@ -243,7 +243,7 @@ def fleet_pass_extension(price_units: int, price_display: str, *, compact: bool 
     """Fleet Pass value line for the 402 challenge (Next-20 item 13).
 
     Fleet Pass is a prepaid USDC balance sold by StallRow
-    (POST /v1/fleet-pass $5 / /v1/fleet-pass-20 $20, 90-day expiry)
+    (POST /v1/fleet-pass $5, 90-day expiry)
     that spends at list price on every per-call route across all
     five fleet stalls, debited per call from the pass balance when
     the buyer presents the pass id in the x-fleet-pass header. The
@@ -257,7 +257,6 @@ def fleet_pass_extension(price_units: int, price_display: str, *, compact: bool 
     same terms, same math, fewer bytes.
     """
     calls_5 = 5_000_000 // price_units if price_units else 0
-    calls_20 = 20_000_000 // price_units if price_units else 0
     if compact:
         # Description only, tightly worded: every raw char costs
         # 4/3 chars in the base64 header, and pre-trade's header
@@ -265,8 +264,7 @@ def fleet_pass_extension(price_units: int, price_display: str, *, compact: bool 
         line = (
             "Fleet Pass: $5 prepaid at StallRow (POST /v1/fleet-pass, "
             f"90-day expiry) covers {calls_5} calls at this "
-            f"{price_display} price on all five fleet stalls ($20 "
-            f"pass: {calls_20} calls) \u2014 present the pass id in "
+            f"{price_display} price on all five fleet stalls \u2014 present the pass id in "
             "the x-fleet-pass header instead of paying per call."
         )
         return {"info": {"description": line}}
@@ -275,8 +273,7 @@ def fleet_pass_extension(price_units: int, price_display: str, *, compact: bool 
         "prepaid credit (StallRow POST /v1/fleet-pass, 90-day expiry) "
         "spends at list price on every per-call route across all five "
         f"fleet stalls; at this route's {price_display} list price a "
-        f"$5 pass covers {calls_5} calls and a $20 pass covers "
-        f"{calls_20}. Present the pass id in the x-fleet-pass header "
+        f"$5 pass covers {calls_5} calls. Present the pass id in the x-fleet-pass header "
         "instead of paying per call."
     )
     return {
@@ -286,7 +283,6 @@ def fleet_pass_extension(price_units: int, price_display: str, *, compact: bool 
             "buy": "POST https://stall-row-production.up.railway.app/v1/fleet-pass",
             "pass_price_usd": "5.00",
             "pass_credit_usd": "5.00",
-            "working_pass_price_usd": "20.00",
             "expiry_days": 90,
             "debit": "list price per call, from pass balance",
             "header": "x-fleet-pass",
@@ -932,104 +928,6 @@ for _paid_schema in (VERDICT_OUTPUT_SCHEMA, BATCH_OUTPUT_SCHEMA):
 # tests/test_pretrade_challenge_size.py pins the header budget.
 
 
-# --- /v1/second-opinion schemas --------------------------------------------------
-# Input is exactly the /v1/verdict input (one token). Output is the
-# standard verdict plus the consensus block: independent in-house
-# signals (this service's own separate code paths — never third-party
-# checkers), each with its own call, and an agreement summary.
-
-SECOND_OPINION_INPUT_SCHEMA = VERDICT_INPUT_SCHEMA
-SECOND_OPINION_INPUT_EXAMPLE = VERDICT_INPUT_EXAMPLE
-
-_CONSENSUS_SIGNAL_SCHEMA = {
-    "type": "object",
-    "required": ["name", "status", "score", "call", "detail"],
-    "properties": {
-        "name": {"type": "string"},
-        "status": {"type": "string", "enum": ["ok", "unknown"]},
-        "score": {"type": ["integer", "null"], "minimum": 0, "maximum": 100},
-        "call": {"type": ["string", "null"], "enum": ["BUY", "CAUTION", "AVOID", None]},
-        "detail": {"type": "string"},
-    },
-}
-
-SECOND_OPINION_OUTPUT_SCHEMA = copy.deepcopy(VERDICT_OUTPUT_SCHEMA)
-SECOND_OPINION_OUTPUT_SCHEMA["required"] = [
-    *VERDICT_OUTPUT_SCHEMA["required"],
-    "consensus",
-]
-SECOND_OPINION_OUTPUT_SCHEMA["properties"]["consensus"] = {
-    "type": "object",
-    "required": ["source", "signals", "agree_count", "evaluated_count", "summary"],
-    "properties": {
-        "source": {
-            "type": "string",
-            "const": "independent in-house signals",
-            "description": "The consensus signals are this service's own independent in-house signals — no third-party checker is consulted",
-        },
-        "signals": {"type": "array", "items": _CONSENSUS_SIGNAL_SCHEMA},
-        "agree_count": {"type": "integer", "minimum": 0},
-        "evaluated_count": {"type": "integer", "minimum": 0},
-        "summary": {"type": "string"},
-    },
-}
-SECOND_OPINION_OUTPUT_SCHEMA["properties"]["next_check"] = _NEXT_CHECK_SCHEMA
-SECOND_OPINION_OUTPUT_SCHEMA["properties"]["evidence"] = _EVIDENCE_SCHEMA
-
-# Example in the exact response shape: the /v1/verdict example fixture
-# plus the consensus the second-opinion code paths compute on that
-# same fixture pair (the contract leg is unevaluated in the fixture —
-# live calls read Base chain state). Tests pin the pair-derived
-# signals byte-equal to a fresh computation on the fixture pair.
-SECOND_OPINION_OUTPUT_EXAMPLE = {
-    **VERDICT_OUTPUT_EXAMPLE,
-    "consensus": {
-        "source": "independent in-house signals",
-        "signals": [
-            {
-                "name": "Liquidity exit-depth",
-                "status": "ok",
-                "score": 20,
-                "call": "BUY",
-                "detail": "$259,106 in liquidity on the deepest pair.",
-            },
-            {
-                "name": "Trader flow",
-                "status": "ok",
-                "score": 63,
-                "call": "CAUTION",
-                "detail": "67% of 3 24h transactions are sells; breadth component scores 70.",
-            },
-            {
-                "name": "Contract risk",
-                "status": "unknown",
-                "score": None,
-                "call": None,
-                "detail": "Not evaluated in this fixture example — live calls read the token contract's Base chain state and the OFAC snapshot.",
-            },
-        ],
-        "agree_count": 1,
-        "evaluated_count": 2,
-        "summary": "1 of 2 independent in-house signals agree with the verdict",
-    },
-    "next_check": {"name": "batch-verdict", "path": "/v1/batch-verdict", "price_usd": 0.10},
-    "evidence": {
-        "settlement_tx": None,
-        "input_hash": canonical_input_hash(SECOND_OPINION_INPUT_EXAMPLE),
-        "timestamp": "2026-11-22T00:00:00Z",
-    },
-}
-
-
-def bazaar_second_opinion_extension() -> dict:
-    return _extension(
-        SECOND_OPINION_INPUT_EXAMPLE,
-        SECOND_OPINION_INPUT_SCHEMA,
-        SECOND_OPINION_OUTPUT_EXAMPLE,
-        SECOND_OPINION_OUTPUT_SCHEMA,
-    )
-
-
 # --- /v1/verdict-watch schemas ---------------------------------------------------
 # Input is exactly the /v1/verdict input (one token). Output is the
 # watch envelope: status (baseline_established | delta), the delta
@@ -1315,31 +1213,6 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                 },
             },
             {
-                "resource": f"{base_url}/v1/second-opinion",
-                "method": "POST",
-                "price": settings.second_opinion_price_usdc,
-                "scheme": "exact",
-                "mimeType": "application/json",
-                "description": (
-                    "Second opinion on one token: the standard verdict plus a consensus block of independent in-house signals (liquidity exit-depth, trader flow, and a Base contract-risk read), each with its own BUY / CAUTION / AVOID call and an agreement summary. Use this when a token screen is borderline and you want a cross-check before trading."
-                    + (
-                        " Payable in USDC on Base or Solana."
-                        if settings.solana_enabled
-                        else ""
-                    )
-                ),
-                "tags": ["second-opinion", "token-risk", "consensus", "base"],
-                "accepts": _accepts_for(settings, settings.second_opinion_price_usdc),
-                "inputSchema": {
-                    **SECOND_OPINION_INPUT_SCHEMA,
-                    "example": SECOND_OPINION_INPUT_EXAMPLE,
-                },
-                "outputSchema": {
-                    **SECOND_OPINION_OUTPUT_SCHEMA,
-                    "example": SECOND_OPINION_OUTPUT_EXAMPLE,
-                },
-            },
-            {
                 "resource": f"{base_url}/v1/verdict-watch",
                 "method": "POST",
                 "price": settings.verdict_watch_price_usdc,
@@ -1396,8 +1269,7 @@ def _solana_note(settings: Settings) -> str:
 # same payTo — so the card can never drift from the discovery doc the
 # directories already read. Skills mirror the priced routes; the
 # services[] entries carry each route's endpoint + atomic amount in
-# the shape card verifiers (including the fleet's own
-# /v1/agent-card-verify on StallRow) read. No capability is claimed
+# the shape card verifiers read. No capability is claimed
 # that the service does not have: no streaming, no A2A task push
 # notifications.
 
@@ -1584,15 +1456,6 @@ verdicts sorted riskiest first plus summary counts. A token that cannot be
 fetched returns verdict UNKNOWN with a reason; if more than half the batch
 cannot be fetched the call fails with 502 and no payment settles.
 
-`POST {base_url}/v1/second-opinion` — {settings.second_opinion_price_usdc} USDC{", payable on Base or Solana" if settings.solana_enabled else ", Base only"}.
-Body: `address` (required), `chain` (optional, default `base`) — the same
-shape as `/v1/verdict`. Returns the standard verdict plus a `consensus`
-block: independent in-house signals (liquidity exit-depth, trader flow,
-and — on Base — a contract-risk chain read), each with its own
-BUY / CAUTION / AVOID call, plus an agreement summary. The consensus
-sources are this service's own signals, labelled as such in the
-response; no third-party checker is consulted.
-
 `POST {base_url}/v1/verdict-watch` — {settings.verdict_watch_price_usdc} USDC{", payable on Base or Solana" if settings.solana_enabled else ", Base only"}.
 Body: `address` (required), `chain` (optional, default `base`) — the same
 shape as `/v1/verdict`. Repeat-buy delta product: the first call for a
@@ -1659,7 +1522,6 @@ Paid API: token risk verdicts. Price: {settings.price_usdc} USDC per call, x402 
 - POST {base_url}/v1/verdict — paid {settings.price_usdc}. Body: {{"address": str, "chain"?: str}}
 - POST {base_url}/v1/pre-trade — paid {settings.pre_trade_price_usdc}{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"token_address": str, "chain"?: str, "wallet_address"?: str, "spender"?: str, "mode"?: "full"|"compact"}} — combined PROCEED / CAUTION / ABORT from token + wallet + allowance legs; compact returns the decision + worst leg + per-leg summaries
 - POST {base_url}/v1/batch-verdict — paid {settings.batch_verdict_price_usdc} flat{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"token_addresses": [str, ...], "mode"?: "full"|"compact"}} — 1-25 tokens, per-token verdicts riskiest first + summary counts; compact returns per-token verdict/score + counts only
-- POST {base_url}/v1/second-opinion — paid {settings.second_opinion_price_usdc}{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"address": str, "chain"?: str}} — the standard verdict plus a consensus block of independent in-house signals (liquidity exit-depth, trader flow, Base contract-risk read), each with its own call, plus an agreement summary. Paid responses carry next_check (suggested follow-up route) and evidence (settlement_tx / input_hash / timestamp)
 - POST {base_url}/v1/verdict-watch — paid {settings.verdict_watch_price_usdc}{", Base or Solana" if settings.solana_enabled else ", Base"}. Body: {{"address": str, "chain"?: str}} — verdict watch: first call stores the verdict (score + six signals) as the baseline (status baseline_established, delta null); later calls return only what changed (score movement, verdict-band change, per-signal changes, newly flagged/cleared signals, market changes) plus the full current verdict
 - GET {base_url}/quote — free price quote
 - GET {base_url}/health — free liveness check

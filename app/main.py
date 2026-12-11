@@ -48,7 +48,6 @@ from .discovery import (
     bazaar_batch_extension,
     bazaar_extension,
     bazaar_pre_trade_extension,
-    bazaar_second_opinion_extension,
     bazaar_verdict_watch_extension,
     fleet_pass_extension,
     llms_txt,
@@ -57,7 +56,6 @@ from .discovery import (
 )
 from .response_upgrades import attach_upgrades
 from .evidence_bundle import attach_evidence_bundle
-from .second_opinion import run_second_opinion
 from .verdict_watch import VerdictWatchStore, resolve_watch_path, run_watch
 from . import a2a as a2a_svc
 from . import samples as samples_svc
@@ -205,21 +203,6 @@ PRE_TRADE_DESCRIPTION = (
     )
 )
 
-SECOND_OPINION_DESCRIPTION = (
-    "Second opinion on one token: the standard SOLID / CAUTION / "
-    "DANGER verdict plus a consensus block of independent in-house "
-    "signals — liquidity exit-depth, trader flow, and a Base "
-    "contract-risk read — each with its own BUY / CAUTION / AVOID "
-    "call and an agreement summary. The consensus is this service's "
-    "own, not third-party. Use this when a screen "
-    "is borderline and you want a cross-check before trading. Handler errors unsettled."
-    + (
-        " Payable in USDC on Base or Solana — same price on either rail."
-        if settings.solana_enabled
-        else ""
-    )
-)
-
 VERDICT_WATCH_DESCRIPTION = (
     "Verdict watch: first call stores the "
     "SOLID / CAUTION / DANGER verdict — score plus the six signals — "
@@ -300,21 +283,6 @@ routes = {
             ),
         },
     ),
-    "POST /v1/second-opinion": RouteConfig(
-        resource=f"{settings.canonical_base_url}/v1/second-opinion",
-        accepts=_accepts_for(settings.second_opinion_price_usdc),
-        description=SECOND_OPINION_DESCRIPTION,
-        mime_type="application/json",
-        service_name=settings.display_name,
-        tags=["second-opinion", "token-risk", "consensus", "base"],  # task words, max five
-        extensions={
-            "bazaar": bazaar_second_opinion_extension(),
-            "fleet-pass": fleet_pass_extension(
-                int(round(float(settings.second_opinion_price_usdc.lstrip("$")) * 1_000_000)),
-                settings.second_opinion_price_usdc,
-            ),
-        },
-    ),
     "POST /v1/verdict-watch": RouteConfig(
         resource=f"{settings.canonical_base_url}/v1/verdict-watch",
         accepts=_accepts_for(settings.verdict_watch_price_usdc),
@@ -366,7 +334,6 @@ def _openapi_with_ownership_proofs():
                 ("/v1/verdict", settings.price_usdc),
                 ("/v1/pre-trade", settings.pre_trade_price_usdc),
                 ("/v1/batch-verdict", settings.batch_verdict_price_usdc),
-                ("/v1/second-opinion", settings.second_opinion_price_usdc),
                 ("/v1/verdict-watch", settings.verdict_watch_price_usdc),
             )
         },
@@ -438,7 +405,7 @@ async def _unhandled_error(request: Request, exc: Exception):
     )
 
 
-_PASS_PATHS = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion", "/v1/verdict-watch"}
+_PASS_PATHS = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/verdict-watch"}
 
 
 def _price_units(price: str) -> int:
@@ -454,7 +421,6 @@ PRICE_UNITS = {
     "/v1/verdict": _price_units(settings.price_usdc),
     "/v1/pre-trade": _price_units(settings.pre_trade_price_usdc),
     "/v1/batch-verdict": _price_units(settings.batch_verdict_price_usdc),
-    "/v1/second-opinion": _price_units(settings.second_opinion_price_usdc),
     "/v1/verdict-watch": _price_units(settings.verdict_watch_price_usdc),
 }
 
@@ -818,9 +784,6 @@ payment, and the response.</p>
       wallet + allowance legs (paid, x402, Base)</td></tr>
   <tr><td><code>POST /v1/batch-verdict</code></td><td>$0.10</td>
       <td>Screen 1–25 Base tokens in one call, riskiest first (paid, x402)</td></tr>
-  <tr><td><code>POST /v1/second-opinion</code></td><td>$0.03</td>
-      <td>Standard verdict plus a consensus block of independent
-      in-house signals (paid, x402)</td></tr>
   <tr><td><code>POST /v1/verdict-watch</code></td><td>$0.03</td>
       <td>Baseline a token's verdict; later calls return only what
       changed (paid, x402)</td></tr>
@@ -1088,7 +1051,7 @@ A2A_HOW = (
     "POST /v1/verdict with {\"contract\": \"<token contract address>\"} — "
     "$0.02 USDC on Base via x402 v2 (exact scheme) for a SOLID / CAUTION / "
     "DANGER risk verdict with a 0-100 score. Also: /v1/pre-trade ($0.03), "
-    "/v1/batch-verdict ($0.10), /v1/second-opinion ($0.03), "
+    "/v1/batch-verdict ($0.10), "
     "/v1/verdict-watch ($0.03). Unpaid calls return the 402 payment "
     "challenge. Free: GET /quote, GET /health, "
     "GET /.well-known/agent-card.json."
@@ -1178,7 +1141,6 @@ async def quote():
             {"endpoint": "/v1/verdict", "price": settings.price_usdc},
             {"endpoint": "/v1/pre-trade", "price": settings.pre_trade_price_usdc},
             {"endpoint": "/v1/batch-verdict", "price": settings.batch_verdict_price_usdc},
-            {"endpoint": "/v1/second-opinion", "price": settings.second_opinion_price_usdc},
             {"endpoint": "/v1/verdict-watch", "price": settings.verdict_watch_price_usdc},
         ],
     }
@@ -1365,34 +1327,9 @@ async def verdict(req: VerdictRequest):
     return result
 
 
-class SecondOpinionRequest(VerdictRequest):
-    """Same input shape as /v1/verdict: one token address + chain."""
-
-
-@app.post("/v1/second-opinion")
-async def second_opinion(req: SecondOpinionRequest):
-    """Paid endpoint — the standard verdict plus a consensus block of
-    independent in-house signals (app/second_opinion.py)."""
-    address = req.address.strip()
-    if not is_address(address):
-        return JSONResponse({"error": "address must be a 0x contract address"}, status_code=422)
-    if req.chain.lower() not in ("base", "ethereum", "solana"):
-        return JSONResponse(
-            {"error": "chain must be one of: base, ethereum, solana"}, status_code=422
-        )
-    try:
-        result = await run_second_opinion(address, req.chain)
-    except TokenNotFound as e:
-        return JSONResponse({"error": str(e)}, status_code=404)
-    except Exception as e:  # noqa: BLE001 — never leak tracebacks to callers
-        log.exception("second-opinion failed for %s", address)
-        return JSONResponse(
-            {"error": _scrub_upstreams(f"analysis failed: {e}")}, status_code=502
-        )
-    from . import ledger as _ledger
-
-    _ledger.record_verdict(result)
-    return attach_upgrades(result, "/v1/second-opinion", req.model_dump(exclude={"evidence_bundle"}))
+# /v1/second-opinion retired from sale/discovery 2026-12-11 (route
+# prune). app/second_opinion.py is retained unrouted so the removal
+# is reversible in one commit if the unidentified-$0.03 gate names it.
 
 
 class VerdictWatchRequest(VerdictRequest):
@@ -1754,8 +1691,6 @@ A2A_SKILLS = {
                   "model": PreTradeRequest, "handler": pre_trade},
     "batch-verdict": {"route": "/v1/batch-verdict", "price": settings.batch_verdict_price_usdc,
                       "model": BatchVerdictRequest, "handler": batch_verdict},
-    "second-opinion": {"route": "/v1/second-opinion", "price": settings.second_opinion_price_usdc,
-                       "model": SecondOpinionRequest, "handler": second_opinion},
     "verdict-watch": {"route": "/v1/verdict-watch", "price": settings.verdict_watch_price_usdc,
                       "model": VerdictWatchRequest, "handler": verdict_watch},
 }

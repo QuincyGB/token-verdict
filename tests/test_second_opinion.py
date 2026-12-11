@@ -1,15 +1,7 @@
-"""POST /v1/second-opinion ($0.03) + the W2 response upgrades
-(next_check / evidence on every paid route).
-
-Unpaid calls must 402 with a well-formed challenge at exactly 30000
-USDC units. The consensus engine is pinned offline: the main verdict
-must equal the /v1/verdict engine's result on the same pair, the
-independent in-house signals must match their own code paths, and
-the discovery example must match a fresh computation on the fixture
-pair. The honesty rule is pinned too: the consensus source is
-labelled "independent in-house signals" — never a third-party
-checker.
+"""Retired /v1/second-opinion engine (retained unrouted for
+reversibility) + W2 response upgrades on the kept paid routes.
 """
+
 
 import base64
 import json
@@ -21,12 +13,6 @@ from fastapi.testclient import TestClient
 import app.main as main
 import app.second_opinion as so
 from app.config import load_settings
-from app.discovery import (
-    SECOND_OPINION_OUTPUT_EXAMPLE,
-    SECOND_OPINION_OUTPUT_SCHEMA,
-    bazaar_second_opinion_extension,
-    x402_manifest,
-)
 from app.response_upgrades import NEXT_CHECKS, attach_upgrades, canonical_input_hash
 
 PAY_TO = "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"
@@ -60,67 +46,6 @@ def _challenge(resp) -> dict:
 
 
 # --- 402 challenge + registration -------------------------------------------------
-
-def test_second_opinion_unpaid_402_exact_price(client):
-    r = client.post("/v1/second-opinion", json={"address": TOKEN, "chain": "base"})
-    assert r.status_code == 402
-    accepts = _challenge(r)["accepts"]
-    assert len(accepts) == 1
-    a = accepts[0]
-    assert a["amount"] == "30000"
-    assert a["asset"] == USDC_BASE
-    assert a["network"] == "eip155:8453"
-    assert a["payTo"] == PAY_TO
-    assert a["scheme"] == "exact"
-
-
-def test_second_opinion_registered_with_extension():
-    route = main.routes["POST /v1/second-opinion"]
-    assert route.extensions["bazaar"] == bazaar_second_opinion_extension()
-    assert len(route.description) <= 500
-    assert "Use this when" in route.description
-    assert main.PRICE_UNITS["/v1/second-opinion"] == 30000
-    assert "/v1/second-opinion" in main._PASS_PATHS
-
-
-def test_second_opinion_extension_passes_sdk_validators():
-    from x402.extensions.bazaar import (
-        validate_discovery_extension,
-        validate_discovery_extension_spec,
-    )
-
-    ext = bazaar_second_opinion_extension()
-    result = validate_discovery_extension(ext)
-    assert result.valid, result.errors
-    spec = validate_discovery_extension_spec(ext)
-    assert spec.valid, spec.errors
-
-
-def test_second_opinion_example_validates_against_output_schema():
-    jsonschema.validate(
-        instance=SECOND_OPINION_OUTPUT_EXAMPLE, schema=SECOND_OPINION_OUTPUT_SCHEMA
-    )
-
-
-def test_manifest_lists_second_opinion_with_exact_amount():
-    manifest = x402_manifest(load_settings(), "https://example.test")
-    by_url = {r["resource"]: r for r in manifest["resources"]}
-    res = by_url["https://example.test/v1/second-opinion"]
-    assert res["price"] == "$0.03"
-    assert res["accepts"][0]["amount"] == "30000"
-    assert res["accepts"][0]["payTo"] == PAY_TO
-    assert len(res["description"]) < 500
-
-
-# --- consensus engine (offline, fixture pair) ---------------------------------------
-
-def test_example_consensus_matches_fresh_computation():
-    """The published example's pair-derived signals are byte-equal to
-    what the independent code paths compute on the fixture pair."""
-    example_signals = SECOND_OPINION_OUTPUT_EXAMPLE["consensus"]["signals"]
-    assert so.liquidity_signal(FIXTURE_PAIR) == example_signals[0]
-    assert so.flow_signal(FIXTURE_PAIR) == example_signals[1]
-
 
 def test_contract_signal_from_reads():
     clean = {"status": "no_match", "matched": False}
@@ -201,9 +126,8 @@ def test_next_check_map():
     assert pre["service"] == "stall-row"
     assert pre["path"] == "/v1/counterparty-report"
     assert pre["price_usd"] == 0.10
-    assert NEXT_CHECKS["/v1/second-opinion"]["path"] == "/v1/batch-verdict"
-    assert NEXT_CHECKS["/v1/second-opinion"]["price_usd"] == 0.10
-    assert NEXT_CHECKS["/v1/batch-verdict"]["path"] == "/v1/second-opinion"
+    assert "/v1/second-opinion" not in NEXT_CHECKS
+    assert NEXT_CHECKS["/v1/batch-verdict"]["path"] == "/v1/pre-trade"
     assert NEXT_CHECKS["/v1/batch-verdict"]["price_usd"] == 0.03
 
 
@@ -245,20 +169,6 @@ async def test_paid_handlers_attach_upgrades(monkeypatch):
     # The shared unpaid pipeline carries no upgrades.
     raw = await main._run_verdict(main.VerdictRequest(address=TOKEN, chain="base"))
     assert "next_check" not in raw and "evidence" not in raw
-
-
-@pytest.mark.asyncio
-async def test_second_opinion_handler_attaches_upgrades(monkeypatch):
-    async def fake_run(address, chain="base"):
-        return {"verdict": "CAUTION", "consensus": {"source": "independent in-house signals"}}
-
-    monkeypatch.setattr(main, "run_second_opinion", fake_run)
-    import app.ledger as ledger_svc
-    monkeypatch.setattr(ledger_svc, "record_verdict", lambda result: True)
-    out = await main.second_opinion(main.SecondOpinionRequest(address=TOKEN))
-    assert out["consensus"]["source"] == "independent in-house signals"
-    assert out["next_check"]["path"] == "/v1/batch-verdict"
-    assert out["evidence"]["settlement_tx"] is None
 
 
 @pytest.mark.asyncio
@@ -305,3 +215,15 @@ async def test_delivery_layer_fills_settlement_tx():
     data = json.loads(out.body)
     assert data["evidence"]["settlement_tx"] == "0xdeadbeef"
     assert "verdict_row_loop" in data  # the loop block still attaches
+
+def test_second_opinion_off_sale_and_discovery(client):
+    assert "/v1/second-opinion" not in main.PRICE_UNITS
+    assert "POST /v1/second-opinion" not in main.routes
+    assert "second-opinion" not in main.A2A_SKILLS
+    assert client.post("/v1/second-opinion", json={"address": TOKEN}).status_code == 404
+    for path in ("/.well-known/x402", "/quote", "/llms.txt", "/skill.md",
+                 "/llms-full.txt", "/samples", "/openapi.json",
+                 "/.well-known/agent-card.json", "/.well-known/a2a-agent-card.json"):
+        assert "second-opinion" not in client.get(path).text, path
+    assert client.get("/sample/second-opinion").status_code == 404
+    assert client.post("/sandbox/v1/second-opinion", json={}).status_code == 404

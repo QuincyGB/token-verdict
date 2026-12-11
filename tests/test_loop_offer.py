@@ -27,9 +27,8 @@ def test_block_terms_match_stallrow_enforcement():
     assert "$0.03" in fpass["what_it_is"]
     assert "$0.10" in fpass["what_it_is"]
 
-    fpass20 = offers["fleet_pass_20"]
-    assert fpass20["url"] == f"{LEDGER_URL}/v1/fleet-pass-20"
-    assert fpass20["price_usd"] == 20.0
+    assert "fleet_pass_20" not in offers
+    assert "watch_subscription" not in offers
 
     pack = offers["recheck_pack"]
     assert pack["url"] == f"{LEDGER_URL}/v1/recheck/pack"

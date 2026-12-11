@@ -77,7 +77,6 @@ class Settings:
     # prices; env overrides exist for parity with X402_PRICE_USDC).
     pre_trade_price_usdc: str = "$0.03"
     batch_verdict_price_usdc: str = "$0.10"
-    second_opinion_price_usdc: str = "$0.03"
     # /v1/verdict-watch price: the fleet's watch class — StallRow's
     # counterparty-watch (the reference watch shape) is $0.03.
     verdict_watch_price_usdc: str = "$0.03"
@@ -154,9 +153,6 @@ def load_settings() -> Settings:
         pre_trade_price_usdc=os.environ.get("X402_PRICE_PRE_TRADE_USDC", "$0.03").strip(),
         batch_verdict_price_usdc=os.environ.get(
             "X402_PRICE_BATCH_VERDICT_USDC", "$0.10"
-        ).strip(),
-        second_opinion_price_usdc=os.environ.get(
-            "X402_PRICE_SECOND_OPINION_USDC", "$0.03"
         ).strip(),
         verdict_watch_price_usdc=os.environ.get(
             "X402_PRICE_VERDICT_WATCH_USDC", "$0.03"

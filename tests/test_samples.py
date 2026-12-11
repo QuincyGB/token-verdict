@@ -38,17 +38,15 @@ def load_sample(slug: str) -> dict:
 from app.discovery import (
     BATCH_OUTPUT_SCHEMA,
     PRE_TRADE_OUTPUT_SCHEMA,
-    SECOND_OPINION_OUTPUT_SCHEMA,
     VERDICT_OUTPUT_SCHEMA,
     VERDICT_WATCH_OUTPUT_SCHEMA,
 )
 
-PRICED_ROUTES = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/second-opinion", "/v1/verdict-watch"}
+PRICED_ROUTES = {"/v1/verdict", "/v1/pre-trade", "/v1/batch-verdict", "/v1/verdict-watch"}
 SCHEMA_PROPS = {
     "/v1/verdict": set(VERDICT_OUTPUT_SCHEMA.get("properties") or {}),
     "/v1/pre-trade": set(PRE_TRADE_OUTPUT_SCHEMA.get("properties") or {}),
     "/v1/batch-verdict": set(BATCH_OUTPUT_SCHEMA.get("properties") or {}),
-    "/v1/second-opinion": set(SECOND_OPINION_OUTPUT_SCHEMA.get("properties") or {}),
     "/v1/verdict-watch": set(VERDICT_WATCH_OUTPUT_SCHEMA.get("properties") or {}),
 }
 RECORDED_EXTRA_OK = {}

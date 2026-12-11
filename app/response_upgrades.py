@@ -51,14 +51,9 @@ NEXT_CHECKS: dict[str, dict] = {
         "price_usd": 0.10,
     },
     "/v1/batch-verdict": {
-        "name": "second-opinion",
-        "path": "/v1/second-opinion",
+        "name": "pre-trade",
+        "path": "/v1/pre-trade",
         "price_usd": 0.03,
-    },
-    "/v1/second-opinion": {
-        "name": "batch-verdict",
-        "path": "/v1/batch-verdict",
-        "price_usd": 0.10,
     },
     "/v1/verdict-watch": {
         "name": "pre-trade",
