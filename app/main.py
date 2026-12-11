@@ -180,9 +180,9 @@ VERDICT_DESCRIPTION = (
     "CAUTION / DANGER with a 0-100 score, six weighted market-structure "
     "signals (liquidity depth, volume churn, sell pressure, price action, "
     "trader breadth, pair age) and a written analyst take. Built for AI "
-    "agents screening tokens before touching them. Use this when an agent "
+    "agents. Use this when an agent "
     "is about to buy, swap, or route funds into a token and needs a fast "
-    "risk screen first."
+    "risk screen first. Handler errors unsettled."
     + (
         " Payable in USDC on Base or Solana — same price on either rail."
         if settings.solana_enabled
@@ -196,8 +196,8 @@ PRE_TRADE_DESCRIPTION = (
     "sanctions, age and poisoning check, and — with a spender — its ERC-20 "
     "approvals. An unevaluable leg returns unknown and caps the verdict "
     "at CAUTION. 'compact' mode returns the decision, worst leg, and one "
-    "summary per leg. Use this when swapping, paying, or routing funds "
-    "and you need token + wallet risk in one call."
+    "summary per leg. Use this when swapping or routing funds "
+    "needing token + wallet risk. Handler errors unsettled."
     + (
         " Payable in USDC on Base or Solana — same price on either rail."
         if settings.solana_enabled
@@ -211,8 +211,8 @@ SECOND_OPINION_DESCRIPTION = (
     "signals — liquidity exit-depth, trader flow, and a Base "
     "contract-risk read — each with its own BUY / CAUTION / AVOID "
     "call and an agreement summary. The consensus is this service's "
-    "own signals, not third-party checkers. Use this when a screen "
-    "is borderline and you want a cross-check before trading."
+    "own, not third-party. Use this when a screen "
+    "is borderline and you want a cross-check before trading. Handler errors unsettled."
     + (
         " Payable in USDC on Base or Solana — same price on either rail."
         if settings.solana_enabled
@@ -221,13 +221,13 @@ SECOND_OPINION_DESCRIPTION = (
 )
 
 VERDICT_WATCH_DESCRIPTION = (
-    "Verdict watch on one token: the first call stores the current "
+    "Verdict watch: first call stores the "
     "SOLID / CAUTION / DANGER verdict — score plus the six signals — "
     "as the baseline; later calls return only what changed (score "
     "movement, verdict-band change, per-signal changes, signals newly "
     "flagged or cleared, market moves) plus the full current verdict. "
     "Use this when an agent screened a token and "
-    "wants change detection on re-checks instead of a fresh screen."
+    "wants change detection on re-checks, not a fresh screen. Handler errors unsettled."
     + (
         " Payable in USDC on Base or Solana — same price on either rail."
         if settings.solana_enabled
@@ -242,7 +242,7 @@ BATCH_DESCRIPTION = (
     "UNKNOWN with a reason, and if most of the batch fails the call fails "
     "unsettled. 'compact' mode returns per-token verdict and score plus "
     "the counts only. Use this when screening candidate tokens before "
-    "trading any of them."
+    "trading. Handler errors unsettled."
     + (
         " Payable in USDC on Base or Solana — same price on either rail."
         if settings.solana_enabled

@@ -18,6 +18,12 @@ from .response_upgrades import canonical_input_hash
 # real ERC-20 contract address, matching the asset the x402 SDK puts in the
 # live 402 payment-required challenge (0x833589…2913). The manifest must
 # mirror the challenge exactly or directory validators reject the mismatch.
+# Verified 2026-12-10: pinned x402 2.25.0 FastAPI middleware returns
+# handler responses >=400 without settling (and cancels on handler
+# exception); Fleet-Pass debits refund on >=400/exception in main.py.
+# Narrow claim only -- post-settlement ledger/transport failures differ.
+HANDLER_ERRORS_UNSETTLED = " Handler errors unsettled."
+
 USDC_ASSET = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
 
 # x402scan ownership proof: an EIP-191 personal_sign of this service's bare
@@ -1366,6 +1372,9 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
             },
         ],
     }
+    for _r in manifest["resources"]:
+        if _r.get("price") not in (None, "$0.00"):
+            _r["description"] += HANDLER_ERRORS_UNSETTLED
     if settings.solana_enabled:
         manifest["networks"] = [settings.network, settings.solana_network]
     return manifest
