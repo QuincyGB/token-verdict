@@ -22,6 +22,7 @@ from app.config import Settings, load_settings
 from app.discovery import (
     VERDICT_OUTPUT_EXAMPLE,
     VERDICT_OUTPUT_SCHEMA,
+    _challenge_without_descriptions,
     bazaar_extension,
     x402_manifest,
 )
@@ -148,12 +149,18 @@ def test_output_schema_types_every_field():
     market = props["market"]["properties"]
     assert market["price_usd"]["type"] == ["string", "null"]
     assert market["txns_24h"]["type"] == "object"
-    # And it must be reachable from the extension itself, not hollow.
+    # Challenge-only header budget (2026-12-14): C1 schema in info
+    # (full structure, nested descriptions stripped; full constant
+    # remains in the manifest), and the meta-schema does not repeat it.
     ext = bazaar_extension()
-    assert ext["info"]["output"]["schema"] == VERDICT_OUTPUT_SCHEMA
-    assert ext["schema"]["properties"]["output"]["properties"]["example"] == (
-        VERDICT_OUTPUT_SCHEMA
-    )
+    challenge_schema = ext["info"]["output"]["schema"]
+    assert challenge_schema == _challenge_without_descriptions(VERDICT_OUTPUT_SCHEMA)
+    assert challenge_schema["required"] == VERDICT_OUTPUT_SCHEMA["required"]
+    assert set(challenge_schema["properties"]) == set(VERDICT_OUTPUT_SCHEMA["properties"])
+    assert challenge_schema["properties"]["verdict"]["enum"] == ["SOLID", "CAUTION", "DANGER"]
+    assert "description" not in challenge_schema["properties"]["score"]
+    assert ext["schema"]["properties"]["output"]["properties"]["example"] == {"type": "object"}
+    jsonschema.validate(instance=ext["info"], schema=ext["schema"])
 
 
 def test_example_validates_against_output_schema():

@@ -14,9 +14,10 @@ The fix drops those two properties from PRE_TRADE_OUTPUT_SCHEMA
 only (paid deliveries still carry the blocks; see discovery.py).
 This test pins the budget so no future schema growth re-crosses
 it silently: every paid route's PAYMENT-REQUIRED header must stay
-under 15,000 chars in the test environment (Solana rail off — the
-live rail adds a second accept, a few hundred chars, so the budget
-keeps real headroom under the edge limit).
+at most 7,500 chars in the test environment. 2026-12-14: default
+aiohttp rejects header lines over 8,190 bytes, so 7,500 is now the
+binding budget (live dual-accept headers are verified separately
+on deploy; the trim was specced to keep those at most 7,500 too).
 """
 
 from fastapi.testclient import TestClient
@@ -32,7 +33,7 @@ CASES = (
     ("/v1/verdict-watch", {"address": TOKEN, "chain": "base"}),
 )
 
-HEADER_BUDGET = 15_000
+HEADER_BUDGET = 7_500
 
 
 def test_402_challenge_headers_stay_under_edge_limit():
@@ -42,8 +43,8 @@ def test_402_challenge_headers_stay_under_edge_limit():
         assert r.status_code == 402, (path, r.text)
         header = r.headers.get("payment-required")
         assert header, f"{path}: payment-required header missing"
-        assert len(header) < HEADER_BUDGET, (
+        assert len(header) <= HEADER_BUDGET, (
             f"{path}: payment-required header is {len(header)} chars "
             f"(budget {HEADER_BUDGET}); an oversized challenge header "
-            "is dropped by the Railway edge as an empty reply"
+            "breaks default aiohttp buyers and risks the Railway edge"
         )

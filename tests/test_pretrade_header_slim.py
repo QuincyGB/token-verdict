@@ -29,6 +29,7 @@ from app.discovery import (
     PRE_TRADE_COMPACT_OUTPUT_EXAMPLE,
     PRE_TRADE_INPUT_SCHEMA,
     PRE_TRADE_OUTPUT_SCHEMA,
+    _challenge_top_level_schema,
     _extension,
     bazaar_pre_trade_extension,
     fleet_pass_extension,
@@ -41,7 +42,7 @@ TOKEN = "0x2821d96B5FC81aEC3763340b375a846a89A3Ec1b"
 # size.py; the slimmed header measures ~10.1k here and ~10.6k live
 # (Solana accept included) vs 15,544 live before — comfortably under
 # the Railway edge's ~16 KB limit.
-SLIM_HEADER_BUDGET = 11_000
+SLIM_HEADER_BUDGET = 7_500
 
 
 def _unslimmed_extension() -> dict:
@@ -54,28 +55,36 @@ def _unslimmed_extension() -> dict:
     )
 
 
-def test_slimming_touches_only_the_meta_schema_example_copy():
+def test_slimming_is_exactly_the_c3_challenge_schema():
     slim = bazaar_pre_trade_extension()
     full = _unslimmed_extension()
-    # The consumer-facing info block is byte-identical.
-    assert slim["info"] == full["info"]
-    # The meta-schema differs at exactly one leaf.
+    # Input and examples are unchanged; only info.output.schema is C3.
+    assert slim["info"]["input"] == full["info"]["input"]
+    assert slim["info"]["output"]["example"] == full["info"]["output"]["example"]
+    assert slim["info"]["output"]["type"] == full["info"]["output"]["type"]
+    challenge_schema = slim["info"]["output"]["schema"]
+    assert challenge_schema == _challenge_top_level_schema(PRE_TRADE_OUTPUT_SCHEMA)
+    assert challenge_schema["type"] == "object"
+    assert challenge_schema["required"] == PRE_TRADE_OUTPUT_SCHEMA["required"]
+    assert set(challenge_schema["properties"]) == set(PRE_TRADE_OUTPUT_SCHEMA["properties"])
+    for name, prop in challenge_schema["properties"].items():
+        assert set(prop) <= {"type", "enum", "const"}, (name, prop)
+        for key, value in prop.items():
+            assert value == PRE_TRADE_OUTPUT_SCHEMA["properties"][name][key]
     assert (
         slim["schema"]["properties"]["output"]["properties"]["example"]
         == {"type": "object"}
     )
-    slim_rest = json.loads(json.dumps(slim))
-    full_rest = json.loads(json.dumps(full))
-    slim_rest["schema"]["properties"]["output"]["properties"]["example"] = None
-    full_rest["schema"]["properties"]["output"]["properties"]["example"] = None
-    assert slim_rest == full_rest
-    # And the saving is the size of the dropped duplicate.
-    assert len(json.dumps(full)) - len(json.dumps(slim)) > 3_500
+    jsonschema.validate(instance=slim["info"], schema=slim["schema"])
 
 
 def test_full_output_schema_still_shipped_and_example_validates():
+    # Full schema remains the manifest/discovery constant; the 402
+    # challenge carries the exact C3 top-level form pinned above.
     ext = bazaar_pre_trade_extension()
-    assert ext["info"]["output"]["schema"] == PRE_TRADE_OUTPUT_SCHEMA
+    assert ext["info"]["output"]["schema"] == _challenge_top_level_schema(PRE_TRADE_OUTPUT_SCHEMA)
+    assert "legs" in PRE_TRADE_OUTPUT_SCHEMA["properties"]
+    assert "anyOf" in PRE_TRADE_OUTPUT_SCHEMA["properties"]["legs"]
     assert ext["info"]["output"]["example"] == PRE_TRADE_COMPACT_OUTPUT_EXAMPLE
     jsonschema.validate(
         instance=PRE_TRADE_COMPACT_OUTPUT_EXAMPLE,
@@ -122,12 +131,11 @@ def test_decoded_challenge_payment_semantics_unchanged():
     assert accept["payTo"] == main.settings.pay_to
     assert accept["maxTimeoutSeconds"] > 0
 
-    # Both extensions still present; fleet-pass untouched (compact
-    # form), bazaar info identical to the pre-change extension.
+    # Both extensions still present; compact fleet-pass, and bazaar
+    # info exactly the C3 challenge extension.
     assert set(challenge["extensions"]) == {"bazaar", "fleet-pass"}
     assert challenge["extensions"]["fleet-pass"] == fleet_pass_extension(
         30000, "$0.03", compact=True
     )
-    assert challenge["extensions"]["bazaar"]["info"] == (
-        _unslimmed_extension()["info"]
-    )
+    assert challenge["extensions"]["bazaar"]["info"] == bazaar_pre_trade_extension()["info"]
+    assert challenge["extensions"]["bazaar"]["info"]["output"]["schema"] == _challenge_top_level_schema(PRE_TRADE_OUTPUT_SCHEMA)

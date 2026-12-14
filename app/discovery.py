@@ -239,52 +239,55 @@ A2A_X402_EXTENSION = {
 }
 
 
+def _challenge_without_descriptions(node):
+    """C1 challenge-only schema: full structure, nested description
+    strings stripped. The full constant remains on the manifest and
+    other discovery surfaces; examples stay full."""
+    if isinstance(node, dict):
+        return {
+            key: _challenge_without_descriptions(value)
+            for key, value in node.items()
+            if not (key == "description" and isinstance(value, str))
+        }
+    if isinstance(node, list):
+        return [_challenge_without_descriptions(value) for value in node]
+    return copy.deepcopy(node)
+
+
+def _challenge_top_level_schema(schema: dict) -> dict:
+    """C3 challenge-only schema: top-level names/required plus each
+    property's type/enum/const only. The full constant remains on the
+    manifest and other discovery surfaces; examples stay full."""
+    return {
+        "type": "object",
+        "required": list(schema.get("required") or []),
+        "properties": {
+            name: {
+                key: copy.deepcopy(value)
+                for key, value in prop.items()
+                if key in ("type", "enum", "const")
+            }
+            for name, prop in (schema.get("properties") or {}).items()
+        },
+    }
+
+
 def fleet_pass_extension(price_units: int, price_display: str, *, compact: bool = False) -> dict:
-    """Fleet Pass value line for the 402 challenge (Next-20 item 13).
+    """Fleet Pass pointer for the 402 challenge (Next-20 item 13).
 
-    Fleet Pass is a prepaid USDC balance sold by StallRow
-    (POST /v1/fleet-pass $5, 90-day expiry)
-    that spends at list price on every per-call route across all
-    five fleet stalls, debited per call from the pass balance when
-    the buyer presents the pass id in the x-fleet-pass header. The
-    line lives in its own challenge extension (the x402 v2
-    extensions map is the protocol's extensibility point) rather
-    than in resource.description, which CDP caps at 500 chars.
-
-    `compact` is for /v1/pre-trade only: its challenge header is the
-    fleet's closest to the Railway edge limit (the 2026-11-22
-    outage), so it carries a shortened line and a minimal info map —
-    same terms, same math, fewer bytes.
+    Challenge-only header budget (2026-12-14): keep the pass
+    discoverable and usable, without the long value/call-count/
+    entitlement prose. Full terms remain on StallRow's fleet-pass and
+    discovery surfaces. price_units/price_display/compact stay in the
+    signature for call-site compatibility; payment terms themselves
+    are in accepts.
     """
-    calls_5 = 5_000_000 // price_units if price_units else 0
-    if compact:
-        # Description only, tightly worded: every raw char costs
-        # 4/3 chars in the base64 header, and pre-trade's header
-        # budget (15,000 test-env) has only a few hundred to spare.
-        line = (
-            "Fleet Pass: $5 prepaid at StallRow (POST /v1/fleet-pass, "
-            f"90-day expiry) covers {calls_5} calls at this "
-            f"{price_display} price on all five fleet stalls \u2014 present the pass id in "
-            "the x-fleet-pass header instead of paying per call."
-        )
-        return {"info": {"description": line}}
-    line = (
-        "Fleet Pass: this call is free with a Fleet Pass \u2014 $5 of "
-        "prepaid credit (StallRow POST /v1/fleet-pass, 90-day expiry) "
-        "spends at list price on every per-call route across all five "
-        f"fleet stalls; at this route's {price_display} list price a "
-        f"$5 pass covers {calls_5} calls. Present the pass id in the x-fleet-pass header "
-        "instead of paying per call."
-    )
+    _ = (price_units, price_display, compact)
     return {
         "info": {
-            "description": line,
             "product": "Fleet Pass",
             "buy": "POST https://stall-row-production.up.railway.app/v1/fleet-pass",
             "pass_price_usd": "5.00",
-            "pass_credit_usd": "5.00",
-            "expiry_days": 90,
-            "debit": "list price per call, from pass balance",
             "header": "x-fleet-pass",
         }
     }
@@ -309,7 +312,9 @@ def bazaar_extension() -> dict:
             "output": {
                 "type": "json",
                 "example": VERDICT_OUTPUT_EXAMPLE,
-                "schema": VERDICT_OUTPUT_SCHEMA,
+                # C1 challenge-only: nested descriptions stripped;
+                # full schema remains in the manifest.
+                "schema": _challenge_without_descriptions(VERDICT_OUTPUT_SCHEMA),
             },
         },
         "schema": {
@@ -331,7 +336,8 @@ def bazaar_extension() -> dict:
                     "type": "object",
                     "properties": {
                         "type": {"type": "string"},
-                        "example": VERDICT_OUTPUT_SCHEMA,
+                        # A: meta-schema does not repeat the output schema.
+                        "example": {"type": "object"},
                         "schema": {"type": "object"},
                     },
                     "required": ["type"],
@@ -362,6 +368,7 @@ def _extension(input_example: dict, input_schema: dict,
     validate_discovery_extension / _spec validators. Payment
     semantics (accepts, resource, other extensions) are untouched.
     """
+    _ = slim_spec_output_example
     return {
         "info": {
             "input": {
@@ -395,11 +402,11 @@ def _extension(input_example: dict, input_schema: dict,
                     "type": "object",
                     "properties": {
                         "type": {"type": "string"},
-                        "example": (
-                            {"type": "object"}
-                            if slim_spec_output_example
-                            else output_schema
-                        ),
+                        # A (2026-12-14, all routes): meta-schema does
+                        # not repeat the output schema; it remains in
+                        # info.output.schema. slim_spec_output_example
+                        # is kept for call-site compatibility.
+                        "example": {"type": "object"},
                         "schema": {"type": "object"},
                     },
                     "required": ["type"],
@@ -696,8 +703,8 @@ def bazaar_pre_trade_extension() -> dict:
         PRE_TRADE_COMPACT_INPUT_EXAMPLE,
         PRE_TRADE_INPUT_SCHEMA,
         PRE_TRADE_COMPACT_OUTPUT_EXAMPLE,
-        PRE_TRADE_OUTPUT_SCHEMA,
-        # Header-size slimming (see _extension): pre-trade's challenge
+        _challenge_top_level_schema(PRE_TRADE_OUTPUT_SCHEMA),
+        # C3 challenge-only + header-size slimming (see _extension): pre-trade's challenge
         # is the fleet's closest to the Railway edge limit.
         slim_spec_output_example=True,
     )
@@ -873,7 +880,7 @@ def bazaar_batch_extension() -> dict:
         BATCH_COMPACT_INPUT_EXAMPLE,
         BATCH_INPUT_SCHEMA,
         BATCH_COMPACT_OUTPUT_EXAMPLE,
-        BATCH_OUTPUT_SCHEMA,
+        _challenge_without_descriptions(BATCH_OUTPUT_SCHEMA),
     )
 
 
@@ -1082,7 +1089,7 @@ def bazaar_verdict_watch_extension() -> dict:
         VERDICT_WATCH_INPUT_EXAMPLE,
         VERDICT_WATCH_INPUT_SCHEMA,
         VERDICT_WATCH_OUTPUT_EXAMPLE,
-        VERDICT_WATCH_OUTPUT_SCHEMA,
+        _challenge_top_level_schema(VERDICT_WATCH_OUTPUT_SCHEMA),
     )
 
 

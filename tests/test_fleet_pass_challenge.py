@@ -1,12 +1,9 @@
 """Next-20 items 13 + 16 for token-verdict.
 
-Item 13: every priced route's 402 challenge carries the Fleet Pass
-value line in the challenge's `fleet-pass` extension — $5 prepaid
-credit (StallRow POST /v1/fleet-pass, 90-day expiry) spends at list
-price fleet-wide; per-route call math at each route's list price.
-Pre-trade carries the compact variant (its challenge header is the
-fleet's closest to the Railway edge limit — see
-test_pretrade_challenge_size.py).
+Item 13, trimmed 2026-12-14 for the default-aiohttp header budget:
+every priced route's 402 challenge carries the compact Fleet Pass
+extension (product/buy/price/header only); full terms remain on
+StallRow's fleet-pass and discovery surfaces.
 Item 16: the app-served agent card declares the a2a-x402 extension.
 """
 
@@ -31,7 +28,7 @@ ROUTES = {
 }
 
 
-def test_all_challenges_carry_fleet_pass_math():
+def test_all_challenges_carry_compact_fleet_pass():
     client = TestClient(main.app, raise_server_exceptions=False)
     for path, (payload, amount, calls5) in ROUTES.items():
         r = client.post(path, json=payload)
@@ -41,11 +38,13 @@ def test_all_challenges_carry_fleet_pass_math():
         ch = json.loads(base64.b64decode(header))
         assert r.json() == ch, f"{path}: body must mirror header"
         info = ch["extensions"]["fleet-pass"]["info"]
-        line = info["description"]
-        assert "Fleet Pass" in line and "90-day" in line, (path, line)
-        assert f"{calls5} calls" in line or f"covers {calls5}" in line, (path, line)
-        assert "$20" not in line, (path, line)
-        assert "x-fleet-pass" in line, (path, line)
+        assert info == {
+            "product": "Fleet Pass",
+            "buy": "POST https://stall-row-production.up.railway.app/v1/fleet-pass",
+            "pass_price_usd": "5.00",
+            "header": "x-fleet-pass",
+        }, path
+        _ = calls5  # route price still pinned via amount below
         base_accepts = [a for a in ch["accepts"] if a["network"] == "eip155:8453"]
         assert base_accepts and base_accepts[0]["amount"] == amount, path
         assert len(ch["resource"]["description"]) <= 500, path
