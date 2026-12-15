@@ -94,7 +94,7 @@ Worked response example (fixture):
 }
 ```
 
-Free sample of this route's response shape: https://token-verdict-production.up.railway.app/sample/verdict (source: schema-example; labelled in-band sample=true, live=false).
+Free sample of this route's response shape: https://token-verdict.verdictrow.com/sample/verdict (source: schema-example; labelled in-band sample=true, live=false).
 
 ### POST https://token-verdict.verdictrow.com/v1/pre-trade — $0.03
 
@@ -224,7 +224,7 @@ Worked response example (fixture):
 }
 ```
 
-Free sample of this route's response shape: https://token-verdict-production.up.railway.app/sample/pre-trade (source: schema-example; labelled in-band sample=true, live=false).
+Free sample of this route's response shape: https://token-verdict.verdictrow.com/sample/pre-trade (source: schema-example; labelled in-band sample=true, live=false).
 
 ### POST https://token-verdict.verdictrow.com/v1/batch-verdict — $0.10
 
@@ -342,7 +342,7 @@ Worked response example (fixture):
 }
 ```
 
-Free sample of this route's response shape: https://token-verdict-production.up.railway.app/sample/batch-verdict (source: schema-example; labelled in-band sample=true, live=false).
+Free sample of this route's response shape: https://token-verdict.verdictrow.com/sample/batch-verdict (source: schema-example; labelled in-band sample=true, live=false).
 
 ### POST https://token-verdict.verdictrow.com/v1/verdict-watch — $0.03
 
@@ -448,7 +448,7 @@ Worked response example (fixture):
 }
 ```
 
-Free sample of this route's response shape: https://token-verdict-production.up.railway.app/sample/verdict-watch (source: schema-example; labelled in-band sample=true, live=false).
+Free sample of this route's response shape: https://token-verdict.verdictrow.com/sample/verdict-watch (source: schema-example; labelled in-band sample=true, live=false).
 
 ## Pack mechanics (fleet prepaid packs, sold on StallRow)
 
@@ -468,29 +468,29 @@ Fleet Pass — one prepaid balance for the whole fleet: one $5.00 payment buys a
 
 ## Recheck feed v2 + hash chain (StallRow)
 
-Feed: GET https://stall-row-production.up.railway.app/v1/recheck/feed — recent Recheck results as JSONL, newest first. Feed v2: append ?v=2&since_seq=N for the cursor mode (ascending): each line is an envelope (seq, record_id, schema_version, prev_hash, record_hash, record). seq is a monotonically increasing integer; record_hash is the lowercase hex sha256 of prev_hash + "\n" + the record's canonical JSON (JSON with sorted keys and compact separators), and the first record chains from prev_hash "genesis" — a poller advancing a since_seq cursor can prove nothing was silently dropped. Filters ?origin=, ?pay_to= and ?route= select a subset of the SAME chain (hashes are never rewritten, so seq gaps under a filter are the excluded records, not drops). History is append-only and never pruned; backfill forwards from ?since_seq=0 or backwards with ?before_seq=N (the floor is the X-Recheck-Feed-Earliest-Seq header). The full fingerprint specification is published at https://stall-row-production.up.railway.app/v1/recheck/fingerprint-spec exactly as implemented.
+Feed: GET https://stall-row.verdictrow.com/v1/recheck/feed — recent Recheck results as JSONL, newest first. Feed v2: append ?v=2&since_seq=N for the cursor mode (ascending): each line is an envelope (seq, record_id, schema_version, prev_hash, record_hash, record). seq is a monotonically increasing integer; record_hash is the lowercase hex sha256 of prev_hash + "\n" + the record's canonical JSON (JSON with sorted keys and compact separators), and the first record chains from prev_hash "genesis" — a poller advancing a since_seq cursor can prove nothing was silently dropped. Filters ?origin=, ?pay_to= and ?route= select a subset of the SAME chain (hashes are never rewritten, so seq gaps under a filter are the excluded records, not drops). History is append-only and never pruned; backfill forwards from ?since_seq=0 or backwards with ?before_seq=N (the floor is the X-Recheck-Feed-Earliest-Seq header). The full fingerprint specification is published at https://stall-row.verdictrow.com/v1/recheck/fingerprint-spec exactly as implemented.
 
 ## Watch, webhooks and corrections policy
 
-Webhook Watch: register free at POST https://stall-row-production.up.railway.app/v1/watch/register with a funded Recheck pack or Fleet Pass and a webhook URL — the service rechecks on your interval and POSTs BASELINE/CHANGED events to your webhook; watch_focus="schema" is Contract Watch (SCHEMA_CHANGED pushes on output-schema fingerprint change only, funded at the listed Recheck price per run from the same pack/pass — the Recheck route's registry price above is that price). Self-serve Recheck change webhooks (feed-wide, one URL, or one origin) register at POST https://stall-row-production.up.railway.app/v1/recheck/webhooks, signed with your own secret. Corrections policy: the corrections log at GET https://stall-row-production.up.railway.app/v1/recheck/corrections is append-only — amendments to history records are served beside the originals; originals are never mutated, and corrections live outside the feed hash chain.
+Webhook Watch: register free at POST https://stall-row.verdictrow.com/v1/watch/register with a funded Recheck pack or Fleet Pass and a webhook URL — the service rechecks on your interval and POSTs BASELINE/CHANGED events to your webhook; watch_focus="schema" is Contract Watch (SCHEMA_CHANGED pushes on output-schema fingerprint change only, funded at the listed Recheck price per run from the same pack/pass — the Recheck route's registry price above is that price). Self-serve Recheck change webhooks (feed-wide, one URL, or one origin) register at POST https://stall-row.verdictrow.com/v1/recheck/webhooks, signed with your own secret. Corrections policy: the corrections log at GET https://stall-row.verdictrow.com/v1/recheck/corrections is append-only — amendments to history records are served beside the originals; originals are never mutated, and corrections live outside the feed hash chain.
 
 ## Discovery bundle, cards and fleet links
 
-- This stall's discovery doc: https://token-verdict-production.up.railway.app/.well-known/x402
-- This stall's OpenAPI document: https://token-verdict-production.up.railway.app/openapi.json
-- Compact index: https://token-verdict-production.up.railway.app/llms.txt · skill doc: https://token-verdict-production.up.railway.app/skill.md · this file: https://token-verdict-production.up.railway.app/llms-full.txt
-- Free samples index: https://token-verdict-production.up.railway.app/samples
-- Agent card: https://token-verdict-production.up.railway.app/.well-known/agent-card.json · A2A agent card: https://token-verdict-production.up.railway.app/.well-known/a2a-agent-card.json
-- Fleet Discovery Bundle (signed index of all five stalls): https://token-verdict-production.up.railway.app/.well-known/verdict-row.json
-- Stability manifest: https://token-verdict-production.up.railway.app/.well-known/stability-manifest.json · gradeability report: https://token-verdict.verdictrow.com/.well-known/gradeability-report.json
-- Fleet status: https://stall-row-production.up.railway.app/status (JSON: https://stall-row-production.up.railway.app/status.json) · Tools index: https://stall-row-production.up.railway.app/tools (JSON: https://stall-row-production.up.railway.app/tools.json)
-- Fleet changelog: https://stall-row-production.up.railway.app/changelog.atom (JSON: https://stall-row-production.up.railway.app/changelog.json)
+- This stall's discovery doc: https://token-verdict.verdictrow.com/.well-known/x402
+- This stall's OpenAPI document: https://token-verdict.verdictrow.com/openapi.json
+- Compact index: https://token-verdict.verdictrow.com/llms.txt · skill doc: https://token-verdict.verdictrow.com/skill.md · this file: https://token-verdict.verdictrow.com/llms-full.txt
+- Free samples index: https://token-verdict.verdictrow.com/samples
+- Agent card: https://token-verdict.verdictrow.com/.well-known/agent-card.json · A2A agent card: https://token-verdict.verdictrow.com/.well-known/a2a-agent-card.json
+- Fleet Discovery Bundle (signed index of all five stalls): https://token-verdict.verdictrow.com/.well-known/verdict-row.json
+- Stability manifest: https://token-verdict.verdictrow.com/.well-known/stability-manifest.json · gradeability report: https://token-verdict.verdictrow.com/.well-known/gradeability-report.json
+- Fleet status: https://stall-row.verdictrow.com/status (JSON: https://stall-row.verdictrow.com/status.json) · Tools index: https://stall-row.verdictrow.com/tools (JSON: https://stall-row.verdictrow.com/tools.json)
+- Fleet changelog: https://stall-row.verdictrow.com/changelog.atom (JSON: https://stall-row.verdictrow.com/changelog.json)
 
 ## MCP + SDK pointers
 
 - MCP server for this stall: TokenVerdict MCP server (io.github.QuincyGB/token-verdict-mcp, transport stdio) — repository: https://github.com/QuincyGB/token-verdict-mcp · manifest (server.json): https://github.com/QuincyGB/token-verdict-mcp/blob/main/server.json. Stdio: run it in your own MCP host; its tools wrap this stall's priced routes.
-- Inspector Quickstart Pack (Inspector Quickstart Pack): curl https://stall-row-production.up.railway.app/quickstart/curl · Python https://stall-row-production.up.railway.app/quickstart/python · TypeScript https://stall-row-production.up.railway.app/quickstart/typescript
-- Python SDK: package "verdict-row" on PyPI — https://pypi.org/project/verdict-row/ (status also tracked on the Tools index: https://stall-row-production.up.railway.app/tools).
+- Inspector Quickstart Pack (Inspector Quickstart Pack): curl https://stall-row.verdictrow.com/quickstart/curl · Python https://stall-row.verdictrow.com/quickstart/python · TypeScript https://stall-row.verdictrow.com/quickstart/typescript
+- Python SDK: package "verdict-row" on PyPI — https://pypi.org/project/verdict-row/ (status also tracked on the Tools index: https://stall-row.verdictrow.com/tools).
 - Paying a route: use any x402 v2 client (official Python or TypeScript x402 SDKs) — read the 402 challenge, pay the exact accept, retry with the payment header. The worked examples above are the exact request/response shapes.
 
 — Ren, Verdict Row Patrol — patrol@verdictrow.com · contact patrol@verdictrow.com

@@ -762,7 +762,7 @@ authentication.</em></p>
 </ul>
 
 <h2>How to call it</h2>
-<pre>curl -X POST https://token-verdict-production.up.railway.app/v1/verdict \\
+<pre>curl -X POST https://token-verdict.verdictrow.com/v1/verdict \\
   -H 'content-type: application/json' \\
   -d '{"address":"0x2821d96B5FC81aEC3763340b375a846a89A3Ec1b","chain":"base"}'</pre>
 <p>Unpaid calls return an HTTP 402 x402 challenge (price, asset, network,
@@ -868,7 +868,7 @@ def _example_challenge() -> dict:
         "x402Version": 2,
         "error": "Payment required",
         "resource": {
-            "url": "https://token-verdict-production.up.railway.app/v1/verdict",
+            "url": "https://token-verdict.verdictrow.com/v1/verdict",
             "description": VERDICT_DESCRIPTION,
             "mimeType": "application/json",
             "serviceName": "token-verdict",
@@ -1005,7 +1005,7 @@ a public price quote at <a href="/quote"><code>/quote</code></a> — and a
 listing on Coinbase's Agent Bazaar (resource 21729).</p>
 
 <h2>Step 1 — The request (free)</h2>
-<pre>curl -X POST https://token-verdict-production.up.railway.app/v1/verdict \\
+<pre>curl -X POST https://token-verdict.verdictrow.com/v1/verdict \\
   -H 'content-type: application/json' \\
   -d '{"address":"0x2821d96B5FC81aEC3763340b375a846a89A3Ec1b","chain":"base"}'</pre>
 <p>No account, no API key, no dashboard. The call is a token address and a

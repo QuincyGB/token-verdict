@@ -7,8 +7,8 @@ from app.config import load_settings
 from app.discovery import llms_txt, skill_md
 
 BASE = "https://stall.example"
-STATUS = "https://stall-row-production.up.railway.app/status"
-STATUS_JSON = "https://stall-row-production.up.railway.app/status.json"
+STATUS = "https://stall-row.verdictrow.com/status"
+STATUS_JSON = "https://stall-row.verdictrow.com/status.json"
 
 
 def test_fleet_status_link_in_skill_and_llms():

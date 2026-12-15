@@ -6,8 +6,8 @@ from app.config import load_settings
 from app.discovery import llms_txt, skill_md
 
 BASE = "https://stall.example"
-ATOM = "https://stall-row-production.up.railway.app/changelog.atom"
-JSON_URL = "https://stall-row-production.up.railway.app/changelog.json"
+ATOM = "https://stall-row.verdictrow.com/changelog.atom"
+JSON_URL = "https://stall-row.verdictrow.com/changelog.json"
 
 
 def test_changelog_link_in_skill_and_llms():

@@ -40,7 +40,7 @@ def test_all_challenges_carry_compact_fleet_pass():
         info = ch["extensions"]["fleet-pass"]["info"]
         assert info == {
             "product": "Fleet Pass",
-            "buy": "POST https://stall-row-production.up.railway.app/v1/fleet-pass",
+            "buy": "POST https://stall-row.verdictrow.com/v1/fleet-pass",
             "pass_price_usd": "5.00",
             "header": "x-fleet-pass",
         }, path

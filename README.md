@@ -11,9 +11,9 @@ Buyers pay **$0.02 USDC per call** on Base or Solana via the
 **payment is the authentication**: any agent with a wallet can call it
 mid-decision, with no human ever visiting a website.
 
-**Live service:** https://token-verdict-production.up.railway.app
-**Price quote (free):** https://token-verdict-production.up.railway.app/quote
-**Manifest:** https://token-verdict-production.up.railway.app/.well-known/x402
+**Live service:** https://token-verdict.verdictrow.com
+**Price quote (free):** https://token-verdict.verdictrow.com/quote
+**Manifest:** https://token-verdict.verdictrow.com/.well-known/x402
 **Discovery:** Coinbase Agent Bazaar, resource **21729**; the 402 challenge
 itself carries the Bazaar discovery extension, so directories can index the
 service from its own payment response.
@@ -189,7 +189,7 @@ payment rail is the work).
 
 ```bash
 # 1. Get the 402 payment challenge (free)
-curl -X POST https://token-verdict-production.up.railway.app/v1/verdict \
+curl -X POST https://token-verdict.verdictrow.com/v1/verdict \
   -H 'content-type: application/json' \
   -d '{"address":"0x2821d96B5FC81aEC3763340b375a846a89A3Ec1b","chain":"base"}'
 
@@ -228,14 +228,14 @@ payTo (`0xb33552AD6a8Db13Da464674C40b90A82f80C79D5`), contact
 patrol@verdictrow.com (Ren, Verdict Row Patrol).
 
 - **Inspector Quickstart Pack** (hosted on StallRow):
-  [curl](https://stall-row-production.up.railway.app/quickstart/curl) ·
-  [Python](https://stall-row-production.up.railway.app/quickstart/python) ·
-  [TypeScript](https://stall-row-production.up.railway.app/quickstart/typescript)
-- **Fleet tools index:** https://stall-row-production.up.railway.app/tools
-  (machine-readable: https://stall-row-production.up.railway.app/tools.json)
+  [curl](https://stall-row.verdictrow.com/quickstart/curl) ·
+  [Python](https://stall-row.verdictrow.com/quickstart/python) ·
+  [TypeScript](https://stall-row.verdictrow.com/quickstart/typescript)
+- **Fleet tools index:** https://stall-row.verdictrow.com/tools
+  (machine-readable: https://stall-row.verdictrow.com/tools.json)
 - **This stall's MCP server:** [token-verdict-mcp](https://github.com/QuincyGB/token-verdict-mcp) —
   manifest (server.json):
   https://github.com/QuincyGB/token-verdict-mcp/blob/main/server.json (stdio)
-- **Discovery bundle (fleet):** https://token-verdict-production.up.railway.app/.well-known/verdict-row.json
-- **A2A agent card:** https://token-verdict-production.up.railway.app/.well-known/a2a-agent-card.json
-- **Full agent docs:** https://token-verdict-production.up.railway.app/llms-full.txt (index: https://token-verdict-production.up.railway.app/llms.txt)
+- **Discovery bundle (fleet):** https://token-verdict.verdictrow.com/.well-known/verdict-row.json
+- **A2A agent card:** https://token-verdict.verdictrow.com/.well-known/a2a-agent-card.json
+- **Full agent docs:** https://token-verdict.verdictrow.com/llms-full.txt (index: https://token-verdict.verdictrow.com/llms.txt)

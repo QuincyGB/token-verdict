@@ -65,7 +65,7 @@
       "verdict": "CAUTION"
     },
     "wallet": {
-      "address": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F",
+      "address": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
       "first_activity": "2025-11-02T14:03:11+00:00",
       "not_checked": "Not checked: the person or entity behind the address.",
       "outgoing_tx_count_nonce": 137,
@@ -107,5 +107,5 @@
     "symbol": "BASE"
   },
   "verdict": "CAUTION",
-  "wallet": "0x097f9685D1e0752bF8B02d61E5Ce9be7eA0FBA7F"
+  "wallet": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"
 }

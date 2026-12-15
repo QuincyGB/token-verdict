@@ -6,9 +6,9 @@ from app.config import load_settings
 from app.discovery import QUICKSTART, agent_card, llms_txt, skill_md, x402_manifest
 
 BASE = "https://stall.example"
-CURL = "https://stall-row-production.up.railway.app/quickstart/curl"
-PYTHON = "https://stall-row-production.up.railway.app/quickstart/python"
-TYPESCRIPT = "https://stall-row-production.up.railway.app/quickstart/typescript"
+CURL = "https://stall-row.verdictrow.com/quickstart/curl"
+PYTHON = "https://stall-row.verdictrow.com/quickstart/python"
+TYPESCRIPT = "https://stall-row.verdictrow.com/quickstart/typescript"
 
 
 def test_quickstart_link_present_on_all_surfaces():
